@@ -31,6 +31,7 @@ import me.zombie_striker.qav.premium.PremiumHandler;
 import me.zombie_striker.qav.qamini.EconHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.qamini.QAMini;
+import me.zombie_striker.qav.storage.VehicleRepository;
 import me.zombie_striker.qav.tracks.TracksManager;
 import me.zombie_striker.qav.tracks.TracksStorage;
 import me.zombie_striker.qav.tracks.assign.TrainAssignController;
@@ -45,9 +46,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Entity;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -57,6 +56,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Level;
 
 public class Main extends JavaPlugin {
 
@@ -105,7 +105,7 @@ public class Main extends JavaPlugin {
 	public static boolean destroyVehicleONLEAVE = false;
 	public static boolean destroyOnWater = true;
 	public static boolean swapEndermiteWithChicken = false;
-	public static boolean garageFuel = true;
+	public static boolean garageFuel = false;
 	public static boolean enableVehiclePlayerCollision = true;
 	public static boolean enableCrossVehicleCollision = false;
 	public static boolean requirePermissionToDrive = false;
@@ -120,7 +120,8 @@ public class Main extends JavaPlugin {
 	public static boolean enable_RequirePermToBuyVehicle = false;
 	public static boolean useHeads = true;
 	private static File vehicledatayml;
-	private static VehicleDataStorage vehicleStorage;
+	private static VehicleRepository vehicleStorage;
+	public static boolean garageKeepTrunk = true;
 	private static int autoSaveInterval = 60;
 	public static double drillMaxHardness = 50;
 	public static Set<String> drillBlacklist = new HashSet<>();
@@ -290,29 +291,30 @@ public class Main extends JavaPlugin {
 		Bukkit.getPluginManager().registerEvents(new TrackEditorListener(trackEditorController), this);
 		Bukkit.getPluginManager().registerEvents(new TrainAssignListener(trainAssignController), this);
 
-		FileConfiguration dataconfig = YamlConfiguration.loadConfiguration(vehicledatayml);
+		vehicleStorage = new VehicleRepository();
+		try {
+			vehicleStorage.open(getDataFolder(), vehicledatayml, playerUnlock);
+		} catch (Exception e) {
+			// Running without the database would lose the changes made to the vehicles
+			getLogger().log(Level.SEVERE, "Could not open the vehicle storage, check the \"storage\" section of the config", e);
+			vehicleStorage = null;
+			Bukkit.getPluginManager().disablePlugin(this);
+			return;
+		}
+		Bukkit.getPluginManager().registerEvents(vehicleStorage, this);
 
-		if(dataconfig.contains("data")) {
-			if (SchedulerUtil.isFolia()) {
+		int loaded = 0;
+		for (VehicleEntity ve : vehicleStorage.loadSpawned()) {
+			if (ve.isLoading()) {
 				// On Folia the entities are spawned/found on the owning region by the vehicle itself (see VehicleEntity#spawnOrFind)
-				int scheduled = 0;
-				for (VehicleEntity ve : ((List<VehicleEntity>) dataconfig.get("data"))) {
-					if (ve != null && ve.getType() != null)
-						scheduled++;
-				}
-
-				this.getLogger().info("Scheduled loading of " + scheduled + " spawned vehicles.");
-			} else {
-				for (VehicleEntity ve : ((List<VehicleEntity>) dataconfig.get("data"))) {
-					if (ve != null && ve.getDriverSeat() != null)
-						vehicles.add(ve);
-				}
-
-				this.getLogger().info("Successfully loaded " + vehicles.size() + " spawned vehicles.");
+				loaded++;
+			} else if (ve.getType() != null && ve.getDriverSeat() != null) {
+				vehicles.add(ve);
+				loaded++;
 			}
 		}
+		this.getLogger().info("Successfully loaded " + loaded + " spawned vehicles.");
 
-		vehicleStorage = new VehicleDataStorage(vehicledatayml);
 		vehicleStorage.start(autoSaveInterval);
 		VehicleChunkListener.register(this);
 
@@ -521,6 +523,7 @@ public class Main extends JavaPlugin {
 		enableTrunks = (boolean) a("enable_VehiclesHaveTrunks", enableTrunks);
 		drillMaxHardness = ((Number) a("drills.maxHardness", drillMaxHardness)).doubleValue();
 		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
+		garageKeepTrunk = (boolean) a("garageKeepsTrunk", garageKeepTrunk);
 		autoSaveInterval = ((Number) a("autoSaveSeconds", autoSaveInterval)).intValue();
 		a("blockAccelerationReduction.BLOCK_NAME", 1.0);
 		for (String s : getConfig().getConfigurationSection("blockAccelerationReduction")
@@ -551,10 +554,17 @@ public class Main extends JavaPlugin {
 
 
 	/**
+	 * @return the garages and the spawned vehicles
+	 */
+	public static VehicleRepository getVehicleStorage() {
+		return vehicleStorage;
+	}
+
+	/**
 	 * Saves the vehicles as soon as possible instead of waiting for the next autosave.
 	 */
 	public static void markVehiclesDirty() {
-		VehicleDataStorage storage = vehicleStorage;
+		VehicleRepository storage = vehicleStorage;
 		if (storage != null) storage.markDirty();
 	}
 

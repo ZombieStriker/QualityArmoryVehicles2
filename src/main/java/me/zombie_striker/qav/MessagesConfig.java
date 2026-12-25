@@ -44,6 +44,7 @@ public class MessagesConfig {
 	public static String ICONLORE_TRUNK_CONTAINS = "&fContains:";
 	public static String ICONLORE_HEALTH_FORMAT = "&c%health% &7/ &c%maxhealth%";
 	public static String ICONLORE_COST = "&7Cost: ";
+	public static String ICONLORE_GARAGE_CALLBACK = "&aIn the world &7- Click to call it back";
 	public static String ICONLORE_currentowner = "&7Current owner: &6&n%owner%";
 	public static String ICONLORE_PASSAGERS_DRIVERSEAT = "&aDriver Seat";
 	public static String MESSAGE_ADD_PLAYER_WHITELIST = " Added player &6&n%name%&7 to whitelist";
@@ -274,6 +275,7 @@ public class MessagesConfig {
 				a("Icon.PASSAGER.DRIVERSEAT.Lore_Format", ICONLORE_PASSAGERS_DRIVERSEAT));
 		ICONLORE_COST = (
 				a("Icon.Shop.Cost", ICONLORE_COST));
+		ICONLORE_GARAGE_CALLBACK = a("Icon.Lore.GarageCallback", ICONLORE_GARAGE_CALLBACK);
 		NEXT_PAGE =
 				a("Icon.Next", NEXT_PAGE);
 		PREV_PAGE =

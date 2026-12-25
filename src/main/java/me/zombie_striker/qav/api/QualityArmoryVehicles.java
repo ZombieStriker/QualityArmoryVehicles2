@@ -238,12 +238,14 @@ public class QualityArmoryVehicles {
     }
 
     public static VehicleEntity spawnVehicle(UnlockedVehicle ab, @Nullable Player player) {
-        VehicleEntity ve = spawnVehicle(ab.getVehicleType(), player);
-        // A destroyed vehicle can't be stored: older versions may have saved it without health
-        if (ve != null && ab.getHealth() > 0) {
-            ve.setHealth(Math.min(ab.getHealth(), ve.getType().getMaxHealth()));
-        }
-        return ve;
+        return spawnVehicle(ab, player.getLocation(), player);
+    }
+
+    /**
+     * Spawns a vehicle with the state it had when it was picked up.
+     */
+    public static VehicleEntity spawnVehicle(UnlockedVehicle ab, Location location, @Nullable Player player) {
+        return spawnVehicleInternal(ab.getVehicleType(), location, player, true, ab);
     }
 
     public static VehicleEntity spawnVehicle(AbstractVehicle ab, @Nullable Player player) {
@@ -251,14 +253,15 @@ public class QualityArmoryVehicles {
     }
 
     public static VehicleEntity spawnVehicle(AbstractVehicle ab, Location location, @Nullable Player player) {
-        return spawnVehicleInternal(ab, location, player, true);
+        return spawnVehicleInternal(ab, location, player, true, null);
     }
 
     public static VehicleEntity spawnVehicleSystem(AbstractVehicle ab, Location location) {
-        return spawnVehicleInternal(ab, location, null, false);
+        return spawnVehicleInternal(ab, location, null, false, null);
     }
 
-    private static VehicleEntity spawnVehicleInternal(AbstractVehicle ab, Location location, @Nullable Player player, boolean checkProtectionHooks) {
+    private static VehicleEntity spawnVehicleInternal(AbstractVehicle ab, Location location, @Nullable Player player, boolean checkProtectionHooks,
+                                                      @Nullable UnlockedVehicle state) {
         if (location.getWorld() != null && Main.blacklistedWorlds.contains(location.getWorld().getName())) {
             if (player != null)
                 player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_BLACKLIST_WORLD);
@@ -281,12 +284,15 @@ public class QualityArmoryVehicles {
         }
 
         VehicleEntity vehicleEntity = new VehicleEntity(ab, spawnBase.getRelative(BlockFace.UP).getLocation(), player != null ? player.getUniqueId() : null);
+        if (state != null) vehicleEntity.restore(state);
         VehicleSpawnEvent event = new VehicleSpawnEvent(player, vehicleEntity);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCanceled()) {
+            Main.vehicles.remove(vehicleEntity);
             return null;
         }
         vehicleEntity.spawn();
+        if (state != null) Main.getVehicleStorage().saveNow(vehicleEntity);
         return vehicleEntity;
     }
 
@@ -411,98 +417,103 @@ public class QualityArmoryVehicles {
         return passagerSeat;
     }
 
+    /**
+     * @return a copy of the vehicles in the garage of the player
+     */
     public static List<UnlockedVehicle> unlockedVehicles(OfflinePlayer player) {
-        File playersFile = new File(Main.playerUnlock, player.getUniqueId() + ".yml");
-        return parseUnlockedVehicles(playersFile);
+        return Main.getVehicleStorage().getGarage(player.getUniqueId());
     }
 
+    /**
+     * Reads the vehicles from the file of a player.
+     *
+     * @deprecated the vehicles may be saved in a database, use {@link #unlockedVehicles(OfflinePlayer)}
+     */
+    @Deprecated
     @SuppressWarnings("unchecked")
     public static List<UnlockedVehicle> parseUnlockedVehicles(File file) {
         FileConfiguration c = YamlConfiguration.loadConfiguration(file);
         return (List<UnlockedVehicle>) c.getList("unlockedVehicles", new ArrayList<>());
     }
 
-    @SuppressWarnings("unchecked")
     public static void addUnlockedVehicle(OfflinePlayer player, UnlockedVehicle ve) {
-        File playersFile = new File(Main.playerUnlock, player.getUniqueId() + ".yml");
-        FileConfiguration c = YamlConfiguration.loadConfiguration(playersFile);
-        List<UnlockedVehicle> list = (List<UnlockedVehicle>) c.getList("unlockedVehicles", new ArrayList<>());
-        list.add(ve);
-        c.set("unlockedVehicles", list);
-        try {
-            c.save(playersFile);
-        } catch (IOException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
+        Main.getVehicleStorage().updateGarage(player.getUniqueId(), list -> {
+            list.remove(ve);
+            list.add(ve);
+            return list;
+        });
     }
 
+    /**
+     * @deprecated the vehicles may be saved in a database
+     */
+    @Deprecated
     public static File getUnlockedVehiclesFile(OfflinePlayer player) {
         return new File(Main.playerUnlock, player.getUniqueId() + ".yml");
     }
 
-    public static List<File> getUnlockedVehiclesFiles() {
-        List<File> files = new ArrayList<>();
-        for (File file : Objects.requireNonNull(Main.playerUnlock.listFiles())) {
-            if (file.getName().endsWith(".yml")) {
-                files.add(file);
-            }
-        }
-        return files;
-    }
-
-    @SuppressWarnings("unchecked")
+    /**
+     * @return the first vehicle of this type in the garage of the player, or null
+     */
     public static UnlockedVehicle findUnlockedVehicle(OfflinePlayer player, AbstractVehicle ve) {
-        File file = getUnlockedVehiclesFile(player);
-        FileConfiguration c = YamlConfiguration.loadConfiguration(file);
-        List<UnlockedVehicle> list = (List<UnlockedVehicle>) c.getList("unlockedVehicles", new ArrayList<>());
-        Optional<UnlockedVehicle> first = list.stream()
-                .filter(i -> i.getVehicleType().getName().equals(ve.getName()))
-                .findFirst();
-        return first.orElse(null);
+        for (UnlockedVehicle vehicle : unlockedVehicles(player)) {
+            if (vehicle.getTypeName().equals(ve.getName())) return vehicle;
+        }
+        return null;
     }
 
+    /**
+     * @deprecated the vehicles may be saved in a database
+     */
+    @Deprecated
+    public static List<File> getUnlockedVehiclesFiles() {
+        File[] files = Main.playerUnlock.listFiles((folder, name) -> name.endsWith(".yml"));
+        return files == null ? new ArrayList<>() : new ArrayList<>(Arrays.asList(files));
+    }
+
+    /**
+     * Changes the garage of the player that owns the file.
+     *
+     * @deprecated the vehicles may be saved in a database, use {@link #setUnlockedVehicles(OfflinePlayer, List)}
+     */
+    @Deprecated
     public static void setUnlockedVehicles(File file, List<UnlockedVehicle> vehicles) {
-        FileConfiguration c = YamlConfiguration.loadConfiguration(file);
-        c.set("unlockedVehicles", vehicles);
-        try {
-            c.save(file);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        UUID owner = UUID.fromString(file.getName().replace(".yml", ""));
+        Main.getVehicleStorage().updateGarage(owner, list -> vehicles);
     }
 
     public static void setUnlockedVehicles(OfflinePlayer player, List<UnlockedVehicle> vehicles) {
-        File playersFile = getUnlockedVehiclesFile(player);
-        setUnlockedVehicles(playersFile, vehicles);
+        Main.getVehicleStorage().updateGarage(player.getUniqueId(), list -> vehicles);
     }
 
-    @SuppressWarnings("unchecked")
+    /**
+     * Removes the first vehicle of this type from the garage of the player.
+     */
     public static void removeUnlockedVehicle(OfflinePlayer player, AbstractVehicle ve) {
-        File playersFile = getUnlockedVehiclesFile(player);
-        FileConfiguration c = YamlConfiguration.loadConfiguration(playersFile);
-        List<UnlockedVehicle> list = new ArrayList<>((List<UnlockedVehicle>) c.getList("unlockedVehicles", new ArrayList<>()));
-        UnlockedVehicle unlockedVehicle = findUnlockedVehicle(player, ve);
-        list.remove(unlockedVehicle);
-        c.set("unlockedVehicles", list);
-        try {
-            c.save(playersFile);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        UnlockedVehicle vehicle = findUnlockedVehicle(player, ve);
+        if (vehicle != null) removeUnlockedVehicle(player, vehicle);
     }
 
-    @SuppressWarnings("unchecked")
     public static void removeUnlockedVehicle(OfflinePlayer player, UnlockedVehicle ve) {
-        File file = getUnlockedVehiclesFile(player);
-        FileConfiguration c = YamlConfiguration.loadConfiguration(file);
-        List<UnlockedVehicle> list = (List<UnlockedVehicle>) c.getList("unlockedVehicles", new ArrayList<>());
-        list.remove(ve);
-        c.set("unlockedVehicles", list);
-        try {
-            c.save(file);
-        } catch (IOException e) {
-            e.printStackTrace();
+        Main.getVehicleStorage().updateGarage(player.getUniqueId(), list -> {
+            list.remove(ve);
+            return list;
+        });
+    }
+
+    /**
+     * Removes every vehicle of a type from the garages. Waits for the storage, use it on another thread.
+     *
+     * @param player null for all the players
+     */
+    public static void removeUnlockedVehicles(@Nullable OfflinePlayer player, @NotNull String type) {
+        Collection<UUID> owners = player != null ? Collections.singleton(player.getUniqueId()) : Main.getVehicleStorage().getGarageOwners();
+        for (UUID owner : owners) {
+            if (Main.getVehicleStorage().getGarage(owner).stream().noneMatch(ve -> ve.getTypeName().equalsIgnoreCase(type))) continue;
+            Main.getVehicleStorage().updateGarage(owner, list -> {
+                list.removeIf(ve -> ve.getTypeName().equalsIgnoreCase(type));
+                return list;
+            });
         }
     }
 

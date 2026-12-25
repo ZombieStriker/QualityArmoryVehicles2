@@ -140,7 +140,7 @@ public class FuelItemStack {
 			short data = (short) (config.contains(key + ".data") ? config.getInt(key + ".data") : 0);
 			List<String> lore = config.contains(key + ".lore") ? config.getStringList(key + ".lore") : null;
 
-			int fuel = (short) (config.contains(key + ".fuelevel") ? config.getInt(key + ".fuelevel") : 100);
+			int fuel = (config.contains(key + ".fuelevel") ? config.getInt(key + ".fuelevel") : 100);
 			boolean shouldBeShop = (config.contains(key + ".shouldBeInShop") && config.getBoolean(key + ".shouldBeInShop"));
 			int cost = (config.contains(key + ".cost") ? config.getInt(key + ".cost") : 0);
 

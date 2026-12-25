@@ -1,12 +1,14 @@
 package me.zombie_striker.qav;
 
 import com.cryptomorin.xseries.reflection.XReflection;
+import me.zombie_striker.qav.util.SchedulerUtil;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -24,6 +26,12 @@ public final class VehicleChunkListener {
 		// Since 1.17 the entities are loaded after the chunk
 		Listener listener = XReflection.supports(1, 17, 0) ? new Modern() : new Legacy();
 		plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+
+		// The chunks always loaded, like the ones around the spawn, may be loaded before the plugin
+		if (SchedulerUtil.isFolia()) return;
+		SchedulerUtil.scheduler().runLater(() -> {
+			for (World world : plugin.getServer().getWorlds()) handle(world.getEntities());
+		}, 1L);
 	}
 
 	private static void handle(@NotNull List<Entity> entities) {

@@ -19,6 +19,7 @@ import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ForksUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
+import me.zombie_striker.qav.util.VehicleItemData;
 import me.zombie_striker.qav.util.VehicleUtils;
 import me.zombie_striker.qav.vehicles.*;
 import org.bukkit.*;
@@ -213,7 +214,10 @@ public class QAVListener implements Listener {
                     spawnLocation = e.getClickedBlock().getLocation();
                 }
 
-                VehicleEntity ve = QualityArmoryVehicles.spawnVehicle(vehicle, spawnLocation, e.getPlayer());
+                UnlockedVehicle stored = VehicleItemData.read(e.getItem());
+                VehicleEntity ve = stored != null && stored.getVehicleType() == vehicle
+                        ? QualityArmoryVehicles.spawnVehicle(stored, spawnLocation, e.getPlayer())
+                        : QualityArmoryVehicles.spawnVehicle(vehicle, spawnLocation, e.getPlayer());
 
                 if (ve == null) {
                     return;

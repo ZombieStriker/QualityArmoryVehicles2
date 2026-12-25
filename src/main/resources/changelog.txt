@@ -3,6 +3,11 @@
     - Added the Tunnel Drill, with its own model and a spinning bit. It bores a tunnel at a speed that depends on the blocks,
       stores them in the trunk, and digs ramps when the driver looks up or down (see the "drill" section of its file)
     - Added the "drill" attachment type
+    - Every vehicle now has its own ID, health, fuel, trunk, whitelist and distance, kept in the garage and in its item
+    - Vehicles are saved in a SQLite database by default, or in MySQL or YAML (see "storage" in the config). The old files are imported automatically
+    - Added "garageKeepsTrunk": disable it to give the items to the player when the vehicle returns to the garage
+    - The garage lists the spawned vehicles too, and you can own more vehicles of the same type
+    - "enable_FuelCarsWhenSpawnedFromGarage" is now disabled by default, because the vehicles keep their fuel
     - Vehicles taken from the garage keep their health instead of being repaired for free
     - Spawned vehicles are saved while the server is running ("autoSaveSeconds"), so a crash no longer deletes them
     - Fixed vehicles that stopped working after their chunk was unloaded, and the armor stands left behind by crashes
