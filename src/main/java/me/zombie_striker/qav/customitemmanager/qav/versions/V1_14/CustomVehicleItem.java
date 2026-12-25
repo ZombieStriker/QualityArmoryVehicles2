@@ -6,6 +6,7 @@ import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.ModelSize;
 import me.zombie_striker.qav.VehicleTypes;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
+import me.zombie_striker.qav.config.DefaultVehicles;
 import me.zombie_striker.qav.config.VehicleYML;
 import me.zombie_striker.qav.customitemmanager.MaterialStorage;
 import me.zombie_striker.qav.customitemmanager.pack.MultiVersionPackProvider;
@@ -374,8 +375,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setStaticTurning(false).setRequireFuel(false).setDrivingSounds(false).setTrunkSize(9).setWidth(0.74).setHeight(2.5)
 					.setMaxBackupSpeed(0.3).setMaxHealth(80).setCost(1500)
 					.setLore("&7Lead a horse next to it and right-click to hitch", "&7Right-click with a lead to unhitch").save();
-
-
+			DefaultVehicles.register();
 		}
 	}
 

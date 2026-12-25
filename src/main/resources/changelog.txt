@@ -1,5 +1,8 @@
 2.7
   Changelog:
+    - Added the Tunnel Drill, with its own model and a spinning bit. It bores a tunnel at a speed that depends on the blocks,
+      stores them in the trunk, and digs ramps when the driver looks up or down (see the "drill" section of its file)
+    - Added the "drill" attachment type
     - Vehicles taken from the garage keep their health instead of being repaired for free
     - Spawned vehicles are saved while the server is running ("autoSaveSeconds"), so a crash no longer deletes them
     - Fixed vehicles that stopped working after their chunk was unloaded, and the armor stands left behind by crashes

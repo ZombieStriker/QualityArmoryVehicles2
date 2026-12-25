@@ -720,6 +720,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 			return;
 		}
 
+		vehicleType.onRemove(this);
 		vehicleType.playAnimation(this, Animation.AnimationType.DESPAWN);
 		HitchManager.releaseAll(this, disabling);
 		HitboxEntities.remove(this);
