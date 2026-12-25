@@ -38,6 +38,7 @@ public class QAVCommand implements TabExecutor {
         subcommands.add(new RemoveNearbyCommand(this));
         subcommands.add(new OverrideWhitelistCommand(this));
         subcommands.add(new ShopCommand(this));
+        subcommands.add(new StationCommand(this));
         subcommands.add(new SpawnCommand(this));
         subcommands.add(new DumpVehicleCommand(this));
 

@@ -33,6 +33,7 @@ import me.zombie_striker.qav.qamini.EconHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.qamini.QAMini;
 import me.zombie_striker.qav.render.ModelDisplays;
+import me.zombie_striker.qav.stations.StationManager;
 import me.zombie_striker.qav.storage.VehicleRepository;
 import me.zombie_striker.qav.tracks.TracksManager;
 import me.zombie_striker.qav.tracks.TracksStorage;
@@ -142,6 +143,15 @@ public class Main extends JavaPlugin {
 	public static boolean modernPlaneMovements = true;
 	/** Draw the models with display entities on 1.19.4+ */
 	public static boolean smoothModels = true;
+	/** Null if the stations are disabled */
+	public static StationManager stations;
+	public static double stationRange = 8;
+	public static int stationFuelPrice = 2;
+	public static int stationRepairPrice = 10;
+	public static int stationFuelCost = 5000;
+	public static int stationMechanicCost = 7500;
+	public static int stationMaxStock = 10000;
+	public static int stationMaxPrice = 100;
 	public static boolean enableDrivingPhysics = true;
 	public static boolean enableDrifting = true;
 	public static boolean enableDriftBoost = true;
@@ -219,6 +229,7 @@ public class Main extends JavaPlugin {
 			FInputManager.init(this);
 			new FMininukeBomber();
 			new FCarHonk();
+			new FTractorTool();
 			new FSiren();
 			new F40mmLauncher();
 			new FTNTBomber();
@@ -320,6 +331,10 @@ public class Main extends JavaPlugin {
 		}
 		Bukkit.getPluginManager().registerEvents(vehicleStorage, this);
 		Bukkit.getPluginManager().registerEvents(new ChatPrompt(), this);
+		if ((boolean) a("stations.enabled", true)) {
+			stations = new StationManager(this);
+			stations.enable();
+		}
 
 		int loaded = 0;
 		for (VehicleEntity ve : vehicleStorage.loadSpawned()) {
@@ -384,6 +399,11 @@ public class Main extends JavaPlugin {
 
 		if (trainAssignController != null) {
 			trainAssignController.shutdown();
+		}
+
+		if (stations != null) {
+			stations.disable();
+			stations = null;
 		}
 
 		if (vehicleStorage != null) {
@@ -541,6 +561,13 @@ public class Main extends JavaPlugin {
 		enableTrunks = (boolean) a("enable_VehiclesHaveTrunks", enableTrunks);
 		drillMaxHardness = ((Number) a("drills.maxHardness", drillMaxHardness)).doubleValue();
 		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
+		stationRange = ((Number) a("stations.range", stationRange)).doubleValue();
+		stationFuelPrice = ((Number) a("stations.fuel.price", stationFuelPrice)).intValue();
+		stationFuelCost = ((Number) a("stations.fuel.cost", stationFuelCost)).intValue();
+		stationRepairPrice = ((Number) a("stations.mechanic.price", stationRepairPrice)).intValue();
+		stationMechanicCost = ((Number) a("stations.mechanic.cost", stationMechanicCost)).intValue();
+		stationMaxStock = ((Number) a("stations.maxStock", stationMaxStock)).intValue();
+		stationMaxPrice = ((Number) a("stations.maxPrice", stationMaxPrice)).intValue();
 		packInterface = (boolean) a("interface.useResourcePack", packInterface);
 		smoothModels = (boolean) a("interface.smoothModels", smoothModels);
 		enableDrivingPhysics = (boolean) a("driving.physics", enableDrivingPhysics);

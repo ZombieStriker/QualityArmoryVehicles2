@@ -27,7 +27,8 @@ public final class VehiclePaint {
 
 	static {
 		for (int id = 1; id <= 37; id++) MODELS.add(id);
-		MODELS.add(41);
+		// Drill, tractor, submarine and hovercraft
+		addModels(41, 43, 49, 51);
 
 		Method get = null, set = null, floats = null, flags = null, strings = null, colors = null;
 		if (XReflection.supports(1, 21, 4)) {

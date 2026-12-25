@@ -35,6 +35,10 @@ public class BlockCollisionUtil {
                 customBlockHeights.put(m, 0.1);
             if (m.name().endsWith("TRAPDOOR"))
                 customBlockHeights.put(m, 0.2);
+            if (m.name().equals("FARMLAND") || m.name().equals("SOIL") || m.name().equals("DIRT_PATH") || m.name().equals("GRASS_PATH"))
+                customBlockHeights.put(m, 0.9375);
+            if (m.name().equals("SOUL_SAND") || m.name().equals("MUD"))
+                customBlockHeights.put(m, 0.875);
             if (m.name().endsWith("RAIL"))
                 customBlockHeights.put(m, 0.0);
         }

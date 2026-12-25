@@ -83,7 +83,8 @@ public final class Glyphs {
 		OVERVIEW(0xE814),
 		TUNING(0xE815),
 		PAINT(0xE816),
-		SMALL(0xE817);
+		SMALL(0xE817),
+		STATION(0xE957);
 
 		private final char character;
 
