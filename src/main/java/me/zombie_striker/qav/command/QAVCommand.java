@@ -32,6 +32,7 @@ public class QAVCommand implements TabExecutor {
         subcommands.add(new ListCommand(this));
         subcommands.add(new TracksCommand(this));
         subcommands.add(new ReloadCommand(this));
+        subcommands.add(new ResourcePackCommand(this));
         subcommands.add(new RemoveBuggedCommand(this));
         subcommands.add(new RemoveCommand(this));
         subcommands.add(new RemoveNearbyCommand(this));

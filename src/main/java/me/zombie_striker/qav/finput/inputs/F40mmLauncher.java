@@ -31,7 +31,7 @@ public class F40mmLauncher implements FInput {
 	@Override
 	public void onInput(VehicleEntity ve) {
 		@SuppressWarnings("deprecation")
-		Entity e = ve.getDriverSeat().getPassenger();
+		Entity e = ve.getDriver();
 		if (!(e instanceof Player)) return;
 
 		final Player player = (Player) e;

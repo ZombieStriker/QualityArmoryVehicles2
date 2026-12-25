@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public class VehicleLoader {
@@ -176,6 +177,10 @@ public class VehicleLoader {
 			vehicle.setModelSize(ModelSize.ADULT_ARMORSTAND_HEAD);
 		if(c.contains("model.SeatsSize")) vehicle.setSeatsSize(ModelSize.valueOf(c.getString("model.SeatsSize")));
 		else vehicle.setSeatsSize(vehicle.getModelType());
+		// Vehicles with tracks or without wheels
+		String lower = vehicle.getName().toLowerCase(Locale.ROOT);
+		vehicle.setTurnInPlace(c.getBoolean("turnInPlace", vehicle instanceof AbstractDrill || lower.contains("tank")
+				|| lower.contains("tractor") || lower.contains("excavator") || lower.contains("speeder") || lower.contains("bumpercar")));
 		if (c.contains("baseAcceleration"))
 			vehicle.setAccerlationSpeed(c.getDouble("baseAcceleration"));
 		if (c.contains("maxAcceleration"))

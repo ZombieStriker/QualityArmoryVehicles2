@@ -387,8 +387,8 @@ public class TrackRuntimeController {
         if (driverSeat != null) {
             if (driverSeat instanceof Player) {
                 ((Player) driverSeat).sendTitle(title, subtitle, 10, 60, 10);
-            } else if (driverSeat.getPassenger() instanceof Player) {
-                Player p = (Player) driverSeat.getPassenger();
+            } else if (ve.getDriver() instanceof Player) {
+                Player p = (Player) ve.getDriver();
                 p.sendTitle(title, subtitle, 10, 60, 10);
             }
         }

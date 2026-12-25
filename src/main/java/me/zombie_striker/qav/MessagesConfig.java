@@ -231,7 +231,10 @@ public class MessagesConfig {
 	public static String PREV_PAGE = "&cPrevious Page";
 	public static String RESOURCEPACK_TITLE = "&a&lDownloading Resourcepack...";
 	public static String RESOURCEPACK_SUBTITLE = "&fAccept the resourcepack to see the custom items";
-	public static String RESOURCEPACK_CRASH = " In case the resourcepack crashes your client, reject the request and use &6&n/qa getResourcepack&7 to get the resourcepack.";
+	public static String RESOURCEPACK_INSTALLED_ASK = " &7Have you already installed the resourcepack yourself? &6&nClick here to use its menus";
+	public static String RESOURCEPACK_INSTALLED = " &aThe menus now use the resourcepack. Click again to go back.";
+	public static String RESOURCEPACK_NOT_INSTALLED = " &7The menus no longer use the resourcepack.";
+	public static String RESOURCEPACK_CRASH = " In case the resourcepack crashes your client, reject the request and use &6&n/qav getresourcepack&7 to get the resourcepack.";
 
 	public static void init() {
 		messagesyml = YamlConfiguration.loadConfiguration(messagesymlfile);
@@ -434,6 +437,9 @@ public class MessagesConfig {
 				a("Messages.cooldown", COOLDOWN);
 		RESOURCEPACK_TITLE = a("Messages.Resourcepack.Title", RESOURCEPACK_TITLE);
 		RESOURCEPACK_SUBTITLE = a("Messages.Resourcepack.Subtitle", RESOURCEPACK_SUBTITLE);
+		RESOURCEPACK_INSTALLED_ASK = a("Messages.Resourcepack.InstalledAsk", RESOURCEPACK_INSTALLED_ASK);
+		RESOURCEPACK_INSTALLED = a("Messages.Resourcepack.Installed", RESOURCEPACK_INSTALLED);
+		RESOURCEPACK_NOT_INSTALLED = a("Messages.Resourcepack.NotInstalled", RESOURCEPACK_NOT_INSTALLED);
 		RESOURCEPACK_CRASH = a("Messages.Resourcepack.Crash", RESOURCEPACK_CRASH);
 
 		MENU_TRAM_TRACKS_TITLE = a("Menu.Tram.TracksTitle", MENU_TRAM_TRACKS_TITLE);

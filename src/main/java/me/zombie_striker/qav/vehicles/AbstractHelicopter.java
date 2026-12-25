@@ -1,9 +1,7 @@
 package me.zombie_striker.qav.vehicles;
 
+import me.zombie_striker.qav.physics.Driving;
 import me.zombie_striker.qav.VehicleEntity;
-import me.zombie_striker.qav.api.events.VehicleTurnEvent;
-import me.zombie_striker.qav.util.HeadPoseUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
@@ -16,22 +14,12 @@ public class AbstractHelicopter extends AbstractVehicle {
 
 	@Override
 	public void handleTurnLeft(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() + ve.getTurnRate());
-		Bukkit.getPluginManager().callEvent(e);
-		if(e.isCanceled())
-			return;
-		ve.setAngle((ve.getAngleRotation() + ve.getTurnRate()) * this.getRotationMultiplier());
-		HeadPoseUtil.setHeadPoseUsingReflection(ve);
+		turn(ve, true);
 	}
 
 	@Override
 	public void handleTurnRight(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() - ve.getTurnRate());
-		Bukkit.getPluginManager().callEvent(e);
-		if(e.isCanceled())
-			return;
-		ve.setAngle((ve.getAngleRotation() - ve.getTurnRate()) * this.getRotationMultiplier());
-		HeadPoseUtil.setHeadPoseUsingReflection(ve);
+		turn(ve, false);
 	}
 
 	@Override
@@ -39,7 +27,7 @@ public class AbstractHelicopter extends AbstractVehicle {
 		if (!this.handleFuel(ve,player)) {
 			return;
 		}
-		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
+		throttle(ve, true, 0);
 	}
 
 	@Override
@@ -47,7 +35,7 @@ public class AbstractHelicopter extends AbstractVehicle {
 		if (!this.handleFuel(ve,player)) {
 			return;
 		}
-		ve.setSpeed(Math.max(ve.getSpeed() - 0.1, -ve.getType().getMaxBackupSpeed()));
+		throttle(ve, false, -getMaxBackupSpeed());
 
 	}
 
@@ -63,7 +51,8 @@ public class AbstractHelicopter extends AbstractVehicle {
 	@SuppressWarnings("deprecation")
 	@Override
 	public void tick(VehicleEntity vehicleEntity) {
-		if (vehicleEntity.getDriverSeat().getPassenger() == null || !hasFuel(vehicleEntity)) {
+		Driving.fly(vehicleEntity, 0.3, 0.22);
+		if (vehicleEntity.getDriver() == null || !hasFuel(vehicleEntity)) {
 			vehicleEntity.setDirectionYHeight(-1);
 		}
 

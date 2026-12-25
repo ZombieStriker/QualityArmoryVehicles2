@@ -76,6 +76,6 @@ public class GarageMenu extends Menu {
         if (Main.garageFuel)
             ve.setFuel(ve.getFuelCapacity());
         this.close(player);
-        ve.getDriverSeat().setPassenger(player);
+        ve.setDriver(player);
     }
 }

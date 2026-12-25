@@ -321,7 +321,7 @@ public class QualityArmoryVehicles {
             return false;
 
         int maxPassengers = ve.getType().getPassagerSpots().size();
-        boolean canDrive = allowDriverSeat && ve.getDriverSeat().getPassenger() == null
+        boolean canDrive = allowDriverSeat && ve.getDriver() == null
                 && (!Main.requirePermissionToDrive || PermissionHandler.canDrive(player, ve.getType()));
 
         if (preferredSeat >= 0 && preferredSeat < maxPassengers && isSeatFree(ve, preferredSeat)) {
@@ -375,7 +375,7 @@ public class QualityArmoryVehicles {
             }
         }
         ve.getType().playAnimation(ve, Animation.AnimationType.ENTER, "driver");
-        ve.getDriverSeat().setPassenger(player);
+        ve.setDriver(player);
         return true;
     }
 

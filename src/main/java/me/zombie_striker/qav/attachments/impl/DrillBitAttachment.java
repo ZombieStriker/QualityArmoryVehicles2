@@ -40,7 +40,7 @@ public class DrillBitAttachment extends Attachment {
 
 		double target = 0;
 		if (AbstractDrill.isDrilling(ve)) target = maxSpeed;
-		else if (ve.getDriverSeat().getPassenger() instanceof Player && ve.getType().hasFuel(ve)) target = idleSpeed;
+		else if (ve.getDriver() instanceof Player && ve.getType().hasFuel(ve)) target = idleSpeed;
 
 		Object current = state.getData().get("speed");
 		double speed = current instanceof Double ? (Double) current : 0;

@@ -78,7 +78,7 @@ public class TurretAttachment extends Attachment {
     @Override
     public void animate(@NotNull VehicleEntity ve, int index, @NotNull ArmorStand entity) {
         EulerAngle model = ve.getModelEntity().getHeadPose();
-        EulerAngle pose = new EulerAngle(model.getX(), model.getY() + ve.getAttachmentState(index).getYaw(), model.getZ());
+        EulerAngle pose = new EulerAngle(model.getX(), ve.getAngleRotation() + ve.getAttachmentState(index).getYaw(), model.getZ());
         if (!pose.equals(entity.getHeadPose()))
             entity.setHeadPose(pose);
     }
