@@ -7,6 +7,7 @@ import me.zombie_striker.qav.fuel.FuelItemStack;
 import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.vehicles.AbstractCarriage;
 import me.zombie_striker.qav.perms.PermissionHandler;
+import me.zombie_striker.qav.ui.ChatPrompt;
 import me.zombie_striker.qav.ui.Glyphs;
 import me.zombie_striker.qav.ui.MenuIcon;
 import me.zombie_striker.qav.ui.VehicleStats;
@@ -26,6 +27,7 @@ import java.util.UUID;
 
 public class OverviewMenu extends Menu {
     private static final int PREVIEW_ITEMS = 7;
+    private static final int MAX_PLATE = 8;
     private final VehicleEntity ve;
 
     public OverviewMenu(@NotNull Player player, @NotNull VehicleEntity vehicle) {
@@ -80,7 +82,7 @@ public class OverviewMenu extends Menu {
     }
 
     /**
-     * Tuning and hitched animals
+     * Tuning, paint, plate and hitched animals
      */
     private void setupCustomization() {
         if (TuningMenu.canUse(player, ve)) {
@@ -88,6 +90,17 @@ public class OverviewMenu extends Menu {
                 click();
                 new TuningMenu(player, this, ve).open();
             }));
+        }
+        if (Main.enablePaint && isOwner() && VehiclePaint.isPaintable(ve.getType()) && player.hasPermission(PermissionHandler.PERM_PAINT)) {
+            this.setItem(30, new GuiItem(MenuIcon.PAINT.item(player, MessagesConfig.ICON_PAINT, MessagesConfig.ICONLORE_PAINT), e -> {
+                click();
+                new PaintMenu(player, this, ve).open();
+            }));
+        }
+        if (Main.enablePlates && isOwner() && player.hasPermission(PermissionHandler.PERM_PLATE)) {
+            String plate = ve.getProperties().getPlate();
+            this.setItem(32, new GuiItem(MenuIcon.PLATE.item(player, MessagesConfig.ICON_PLATE,
+                    ChatColor.WHITE + (plate == null ? "-" : plate), MessagesConfig.ICONLORE_PLATE), e -> askPlate()));
         }
         if (ve.getType() instanceof AbstractCarriage && !ve.getHitchedAnimals().isEmpty()) {
             AbstractCarriage carriage = (AbstractCarriage) ve.getType();
@@ -188,6 +201,21 @@ public class OverviewMenu extends Menu {
     private boolean canPickup() {
         return Main.allowVehiclePickup && player.hasPermission(PermissionHandler.PERM_PICKUP)
                 && (ve.getOwner() == null || ve.getOwner().equals(player.getUniqueId()));
+    }
+
+    private void askPlate() {
+        ChatPrompt.ask(player, MessagesConfig.PLATE_CHAT, answer -> {
+            String plate = ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', answer)).toUpperCase();
+            if (ve.isInvalid()) return;
+            if (!plate.matches("[A-Z0-9 -]{1," + MAX_PLATE + "}")) {
+                player.sendMessage(Main.prefix + MessagesConfig.PLATE_INVALID.replace("%max%", String.valueOf(MAX_PLATE)));
+                return;
+            }
+            ve.getProperties().setPlate(plate);
+            ve.updateModel();
+            success();
+            this.open();
+        });
     }
 
     private void pickup(boolean keepsItems) {
