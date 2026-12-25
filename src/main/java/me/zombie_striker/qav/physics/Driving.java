@@ -120,6 +120,42 @@ public final class Driving {
 		state.release();
 	}
 
+	/**
+	 * Turns a submarine, its nose follows where it is going.
+	 *
+	 * @param pitch positive when the nose goes down
+	 */
+	public static void swim(@NotNull VehicleEntity ve, double bank, double pitch) {
+		DrivingState state = ve.getDriving();
+		double before = state.pitch;
+		fly(ve, bank, 0);
+		state.pitch = before + (pitch - before) * 0.1;
+	}
+
+	/**
+	 * Turns a hovercraft, that keeps moving where it was going for a while.
+	 *
+	 * @param grip how fast it follows its nose, from 0 to 1
+	 * @return the horizontal velocity
+	 */
+	public static @NotNull Vector glide(@NotNull VehicleEntity ve, double grip, double bank) {
+		DrivingState state = ve.getDriving();
+		double travel = state.travel;
+		double speed = ve.getSpeed();
+		double acceleration = speed - state.lastSpeed;
+		fly(ve, -bank, 0);
+		double heading = state.travel;
+		if (Double.isNaN(travel) || Math.abs(speed) < 0.04) travel = heading;
+		state.travel = wrap(travel + wrap(heading - travel) * grip);
+		state.slip = clamp(wrap(heading - state.travel), 1.4);
+		state.travel = wrap(heading - state.slip);
+		state.pitch += (clamp(-acceleration * 4, 0.12) - state.pitch) * 0.15;
+		// The direction of the vehicle, turned back by the slip
+		Vector forward = ve.getDirection().clone().setY(0).normalize();
+		double cos = Math.cos(-state.slip), sin = Math.sin(-state.slip);
+		return new Vector(forward.getX() * cos - forward.getZ() * sin, 0, forward.getX() * sin + forward.getZ() * cos).multiply(speed);
+	}
+
 	private static double accelerate(VehicleEntity ve, DrivingState state, double max, double top, double traction) {
 		double speed = ve.getSpeed();
 		double before = speed;

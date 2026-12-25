@@ -230,6 +230,7 @@ public class Main extends JavaPlugin {
 			new FMininukeBomber();
 			new FCarHonk();
 			new FTractorTool();
+			new FTorpedo();
 			new FSiren();
 			new F40mmLauncher();
 			new FTNTBomber();

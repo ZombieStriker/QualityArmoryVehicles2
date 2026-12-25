@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import java.util.HashMap;
 
 public class FInputManager implements Listener {
+	public static String TORPEDO = "TORPEDO";
 	public static String TRACTOR_TOOL = "TRACTOR_TOOL";
 	public static String CAR_HONK = "HONK";
 	public static String POLICE_SIREN = ("SIREN");

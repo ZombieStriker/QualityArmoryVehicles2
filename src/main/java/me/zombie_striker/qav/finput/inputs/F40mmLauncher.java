@@ -111,7 +111,7 @@ public class F40mmLauncher implements FInput {
 	 * Damages the entities around the explosion. With QualityArmory the damage goes through its damage handler, like
 	 * the explosive rounds of its guns (armor, kill credit, knockback).
 	 */
-	private static void explode(Entity shooter, Location location, Stats stats) {
+	static void explode(Entity shooter, Location location, Stats stats) {
 		if (stats.qaDamage) {
 			try {
 				qaExplosion(shooter, location, stats);
@@ -149,7 +149,7 @@ public class F40mmLauncher implements FInput {
 	 * The ballistics and damage of the projectile. With QualityArmory they are read from the gun firing 40mm rounds,
 	 * so the cannon matches it, otherwise the built-in values are used.
 	 */
-	private static final class Stats {
+	static final class Stats {
 		/**
 		 * The QualityArmory gun the stats are read from
 		 */
@@ -190,13 +190,13 @@ public class F40mmLauncher implements FInput {
 	/**
 	 * @return true if the entity is the shooter, or a part or a rider of the vehicle firing
 	 */
-	private static boolean isPartOf(VehicleEntity ve, Player shooter, Entity entity) {
+	static boolean isPartOf(VehicleEntity ve, Player shooter, Entity entity) {
 		if (entity == shooter) return true;
 		if (QualityArmoryVehicles.getVehicleEntityByEntity(entity) == ve) return true;
 		return entity.getVehicle() != null && QualityArmoryVehicles.getVehicleEntityByEntity(entity.getVehicle()) == ve;
 	}
 
-	private static boolean takeAmmo(VehicleEntity ve) {
+	static boolean takeAmmo(VehicleEntity ve) {
 		boolean found = false;
 		try {
 			me.zombie_striker.qg.ammo.Ammo ammo = me.zombie_striker.qg.api.QualityArmory.getAmmoByName("40mm");

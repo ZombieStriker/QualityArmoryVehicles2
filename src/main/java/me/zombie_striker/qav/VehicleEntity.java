@@ -1141,6 +1141,13 @@ public class VehicleEntity implements ConfigurationSerializable {
         return BlockCollisionUtil.isSolidAt(movingTo4);
     }
 
+	/**
+	 * @return the ticks since the vehicle was spawned or loaded
+	 */
+	public long getTicksLived() {
+		return ticksLived;
+	}
+
 	public boolean isSubmerged() {
 		if (driverseat == null)
 			return false;
