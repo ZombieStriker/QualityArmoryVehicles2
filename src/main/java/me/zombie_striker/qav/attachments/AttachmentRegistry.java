@@ -4,6 +4,7 @@ import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.attachments.impl.DrillBitAttachment;
 import me.zombie_striker.qav.attachments.impl.ImplementAttachment;
+import me.zombie_striker.qav.attachments.impl.RotorAttachment;
 import me.zombie_striker.qav.attachments.impl.TurretAttachment;
 import me.zombie_striker.qav.attachments.impl.WheelAttachment;
 import me.zombie_striker.qav.config.VehicleLoader;
@@ -26,6 +27,7 @@ public final class AttachmentRegistry {
 	static {
 		TYPES.put("wheel", WheelAttachment::create);
 		TYPES.put("turret", TurretAttachment::create);
+		TYPES.put("rotor", RotorAttachment::create);
 		TYPES.put("implement", ImplementAttachment::create);
 		TYPES.put("drill", DrillBitAttachment::create);
 	}

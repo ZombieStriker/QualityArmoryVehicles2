@@ -10,7 +10,8 @@ public final class DrivingState {
 	/** The keys are sent every tick, but a packet can be late */
 	private static final int HOLD = 2;
 
-	private int forward, backward, turnRight, turnLeft, handbrake;
+	private int forward, backward, turnRight, turnLeft, handbrake, up, down;
+	private double air = 1;
 
 	double steer = 0;
 	double travel = Double.NaN;
@@ -38,6 +39,8 @@ public final class DrivingState {
 			case TURN_RIGHT: turnRight = HOLD; break;
 			case TURN_LEFT: turnLeft = HOLD; break;
 			case HANDBRAKE: handbrake = HOLD; break;
+			case UP: up = HOLD; break;
+			case DOWN: down = HOLD; break;
 		}
 	}
 
@@ -47,6 +50,8 @@ public final class DrivingState {
 			case BACKWARD: return backward > 0;
 			case TURN_RIGHT: return turnRight > 0;
 			case TURN_LEFT: return turnLeft > 0;
+			case UP: return up > 0;
+			case DOWN: return down > 0;
 			default: return handbrake > 0;
 		}
 	}
@@ -60,6 +65,19 @@ public final class DrivingState {
 		turnRight--;
 		turnLeft--;
 		handbrake--;
+		up--;
+		down--;
+	}
+
+	/**
+	 * @return the oxygen left in a submarine, from 0 to 1
+	 */
+	public double getAir() {
+		return air;
+	}
+
+	public void setAir(double air) {
+		this.air = air;
 	}
 
 	/**
@@ -136,6 +154,8 @@ public final class DrivingState {
 	}
 
 	public enum Key {
-		FORWARD, BACKWARD, TURN_RIGHT, TURN_LEFT, HANDBRAKE
+		FORWARD, BACKWARD, TURN_RIGHT, TURN_LEFT, HANDBRAKE,
+		/** The ballast tanks of a submarine */
+		UP, DOWN
 	}
 }

@@ -100,6 +100,9 @@ public class MessagesConfig {
 	public static String STATION_NOT_FOR_SALE = " &cStations are not for sale.";
 	public static String STATION_BOUGHT = " &aYou bought a %station% for $%price%.";
 	public static String COMMAND_STATION_DESCRIPTION = "Fuel pumps and mechanics";
+	public static String TORPEDO_WATER = "&cTorpedoes can only be launched under the water";
+	public static String TORPEDO_EMPTY = "&cPut some TNT in the trunk to launch torpedoes";
+	public static String HUD_AIR = " &8| &fOxygen: &b%air%";
 	public static String TRACTOR_MODE = "&6Implement: &f%mode%";
 	public static String TRACTOR_FARM = "Harvest and plant";
 	public static String TRACTOR_PLOW = "Plow";
@@ -411,6 +414,9 @@ public class MessagesConfig {
 		STATION_NOT_FOR_SALE = a("Station.NotForSale", STATION_NOT_FOR_SALE);
 		STATION_BOUGHT = a("Station.Bought", STATION_BOUGHT);
 		COMMAND_STATION_DESCRIPTION = a("Station.Command", COMMAND_STATION_DESCRIPTION);
+		TORPEDO_WATER = a("Torpedo.Water", TORPEDO_WATER);
+		TORPEDO_EMPTY = a("Torpedo.Empty", TORPEDO_EMPTY);
+		HUD_AIR = a("HUD.Air", HUD_AIR);
 		TRACTOR_MODE = a("Tractor.Mode", TRACTOR_MODE);
 		TRACTOR_FARM = a("Tractor.Farm", TRACTOR_FARM);
 		TRACTOR_PLOW = a("Tractor.Plow", TRACTOR_PLOW);
