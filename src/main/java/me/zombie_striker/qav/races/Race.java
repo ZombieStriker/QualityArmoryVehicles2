@@ -30,6 +30,7 @@ import java.util.Comparator;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -262,7 +263,7 @@ public final class Race {
 		int lap = racer.getLap(track);
 		racer.splits.add(time);
 		String delta = split < 0 ? ChatColor.WHITE + RaceRecord.format(time)
-				: (time <= split ? ChatColor.GREEN + "-" : ChatColor.RED + "+") + String.format("%.3f", Math.abs(time - split) / 1000d);
+				: (time <= split ? ChatColor.GREEN + "-" : ChatColor.RED + "+") + String.format(Locale.ROOT, "%.3f", Math.abs(time - split) / 1000d);
 
 		boolean lapDone = racer.getNext(track) == 0;
 		if (lapDone) {

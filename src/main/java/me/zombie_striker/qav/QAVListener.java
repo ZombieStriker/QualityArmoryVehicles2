@@ -74,6 +74,10 @@ public class QAVListener implements Listener {
         if (e.getPlayer().getVehicle() != null) {
             return;
         }
+        if (Main.editor != null && Main.editor.getSession(e.getPlayer()) != null) {
+            e.setCancelled(true);
+            return;
+        }
 
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
@@ -290,6 +294,7 @@ public class QAVListener implements Listener {
         }
 
         e.setCancelled(true);
+        if (Main.editor != null && Main.editor.getSession(e.getPlayer()) != null) return;
         if (!startInteraction(e.getPlayer())) {
             return;
         }

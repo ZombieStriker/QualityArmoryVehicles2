@@ -12,6 +12,7 @@ import me.zombie_striker.qav.customitemmanager.pack.MultiVersionPackProvider;
 import me.zombie_striker.qav.customitemmanager.pack.StaticPackProvider;
 import me.zombie_striker.qav.customitemmanager.qav.versions.V1_13.CustomVehicleItem;
 import me.zombie_striker.qav.debugmanager.DebugManager;
+import me.zombie_striker.qav.editor.VehicleEditor;
 import me.zombie_striker.qav.finput.FInputManager;
 import me.zombie_striker.qav.finput.inputs.*;
 import me.zombie_striker.qav.fuel.FuelItemStack;
@@ -145,6 +146,7 @@ public class Main extends JavaPlugin {
 	public static boolean modernPlaneMovements = true;
 	/** Draw the models with display entities on 1.19.4+ */
 	public static boolean smoothModels = true;
+	public static VehicleEditor editor;
 	/** Null if the races are disabled */
 	public static RaceManager races;
 	public static int raceLobbySeconds = 20;
@@ -351,6 +353,8 @@ public class Main extends JavaPlugin {
 			stations = new StationManager(this);
 			stations.enable();
 		}
+		editor = new VehicleEditor(this);
+		editor.enable();
 		if ((boolean) a("races.enabled", true)) {
 			races = new RaceManager(this);
 			races.enable();
@@ -419,6 +423,11 @@ public class Main extends JavaPlugin {
 
 		if (trainAssignController != null) {
 			trainAssignController.shutdown();
+		}
+
+		if (editor != null) {
+			editor.disable();
+			editor = null;
 		}
 
 		if (races != null) {
