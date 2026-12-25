@@ -47,6 +47,7 @@ permissions:
       qualityarmoryvehicles.repair: true
       qualityarmoryvehicles.tracks.admin: true
       qualityarmoryvehicles.station.admin: true
+      qualityarmoryvehicles.race.admin: true
       qualityarmoryvehicles.tuning: true
 
   qualityarmoryvehicles.tracks.admin:
@@ -72,6 +73,7 @@ permissions:
       qualityarmoryvehicles.paint: true
       qualityarmoryvehicles.plate: true
       qualityarmoryvehicles.station.use: true
+      qualityarmoryvehicles.race: true
       qualityarmoryvehicles.station.buy: true
       qualityarmoryvehicles.pickupvehicle: true
 authors:

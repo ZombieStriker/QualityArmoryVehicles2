@@ -46,6 +46,8 @@
       shows the engine with the gears above it and an arrow when it is time to change. They are disabled by default: enable them for every car with
       "driving.manualGears" in the config, or for one vehicle with "manualGears" in its file. The wheel can be replaced
       with the GEAR_UP and GEAR_DOWN keys
+    - Added races ("/qav race"): checkpoints, laps, starting grid, countdown, live position and split times, best times, entry fees and prizes.
+      Create one with "/qav race create", "/qav race start" and "/qav race checkpoint", the last checkpoint is the finish line (see the "races" section of the config)
 
 2.6
   Changelog:
