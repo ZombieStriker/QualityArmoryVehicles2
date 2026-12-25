@@ -175,13 +175,14 @@ public class FuelItemStack {
 	}
 
 	public static void updateFuel(VehicleEntity ve) {
-		if (ve.getFuel() <= 0) {
+		// Filled as soon as an item fits, so the gauge shows what is really left
+		if (ve.getFuel() < ve.getFuelCapacity()) {
 			for (int slot = 0; slot < ve.getFuels().getSize(); slot++) {
 				ItemStack isOrg = ve.getFuels().getItem(slot);
 				if (isOrg != null) {
 					ItemStack is = isOrg.clone();
 					int rate = FuelItemStack.getFuelForItem(is);
-					if (rate > 0) {
+					if (rate > 0 && (ve.getFuel() <= 0 || ve.getFuel() + rate <= ve.getFuelCapacity())) {
 						if (is.getAmount() > 1) {
 							is.setAmount(is.getAmount() - 1);
 							ve.getFuels().setItem(slot, is);

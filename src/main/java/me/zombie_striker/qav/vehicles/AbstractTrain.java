@@ -40,7 +40,7 @@ public class AbstractTrain extends AbstractVehicle {
 		if (!this.handleFuel(ve,player)) {
 			return;
 		}
-		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getType().getMaxSpeed()));
+		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
 	}
 
 	@Override
@@ -56,7 +56,7 @@ public class AbstractTrain extends AbstractVehicle {
 		if(ve.getSpeed()>0) {
 			ve.setSpeed(Math.max(ve.getSpeed() - 0.1, -ve.getType().getMaxBackupSpeed()));
 		}else{
-			ve.setSpeed(Math.max(ve.getSpeed() + 0.1, -ve.getType().getMaxSpeed()));
+			ve.setSpeed(Math.max(ve.getSpeed() + 0.1, -ve.getMaxSpeed()));
 		}
 	}
 

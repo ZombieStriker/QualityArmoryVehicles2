@@ -4,6 +4,8 @@ import dev.triumphteam.gui.guis.GuiItem;
 import me.zombie_striker.qav.*;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.perms.PermissionHandler;
+import me.zombie_striker.qav.ui.Glyphs;
+import me.zombie_striker.qav.upgrades.VehiclePaint;
 import me.zombie_striker.qav.util.VehicleItemData;
 import me.zombie_striker.qav.util.VehicleUtils;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
@@ -19,7 +21,7 @@ public class GarageMenu extends Menu {
     private final Player target;
 
     public GarageMenu(@NotNull Player player, @NotNull Player target) {
-        super(4, player.getUniqueId() == target.getUniqueId() ? MessagesConfig.MENU_GARAGE_TITLE : String.format(MessagesConfig.MENU_OTHER_GARAGE_TITLE, target.getName()), player);
+        super(6, player.getUniqueId() == target.getUniqueId() ? MessagesConfig.MENU_GARAGE_TITLE : String.format(MessagesConfig.MENU_OTHER_GARAGE_TITLE, target.getName()), player, Glyphs.Background.LIST);
         this.target = target;
     }
 
@@ -42,6 +44,7 @@ public class GarageMenu extends Menu {
             ItemMeta meta = item.getItemMeta();
             meta.setLore(Collections.singletonList(MessagesConfig.ICONLORE_GARAGE_CALLBACK));
             item.setItemMeta(meta);
+            VehiclePaint.apply(item, ve.getType(), ve.getProperties());
             this.addItem(new GuiItem(item, (e) -> {
                 this.close(player);
                 if (!ve.isInvalid()) VehicleUtils.callback(ve, target, "Garage callback");
@@ -71,7 +74,7 @@ public class GarageMenu extends Menu {
 
         QualityArmoryVehicles.removeUnlockedVehicle(target, vehicle);
         if (Main.garageFuel)
-            ve.setFuel(500 * 64);
+            ve.setFuel(ve.getFuelCapacity());
         this.close(player);
         ve.getDriverSeat().setPassenger(player);
     }

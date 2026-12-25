@@ -2,156 +2,200 @@ package me.zombie_striker.qav.menu;
 
 import com.cryptomorin.xseries.XMaterial;
 import dev.triumphteam.gui.guis.GuiItem;
-import me.zombie_striker.qav.ItemFact;
-import me.zombie_striker.qav.Main;
-import me.zombie_striker.qav.MessagesConfig;
-import me.zombie_striker.qav.VehicleEntity;
+import me.zombie_striker.qav.*;
 import me.zombie_striker.qav.fuel.FuelItemStack;
 import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.vehicles.AbstractCarriage;
 import me.zombie_striker.qav.perms.PermissionHandler;
+import me.zombie_striker.qav.ui.Glyphs;
+import me.zombie_striker.qav.ui.MenuIcon;
+import me.zombie_striker.qav.ui.VehicleStats;
+import me.zombie_striker.qav.upgrades.VehiclePaint;
 import me.zombie_striker.qav.util.VehicleUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
 public class OverviewMenu extends Menu {
+    private static final int PREVIEW_ITEMS = 7;
     private final VehicleEntity ve;
 
     public OverviewMenu(@NotNull Player player, @NotNull VehicleEntity vehicle) {
-        super(2, MessagesConfig.MENU_OVERVIEW_TITLE.replace("%cartype%", vehicle.getType().getDisplayname()), player);
+        super(6, MessagesConfig.MENU_OVERVIEW_TITLE.replace("%cartype%", vehicle.getType().getDisplayname()), player, Glyphs.Background.OVERVIEW);
         this.ve = vehicle;
     }
 
     @Override
     public void setupItems() {
-        if (Main.enableTrunks) {
-            List<ItemStack> quickTrunk = Arrays.asList(ve.getTrunk().getContents());
+        this.setItem(13, new GuiItem(describeVehicle()));
 
-            int limit = 7;
-            boolean isMore = quickTrunk.size() > limit;
-            String[] trunklore = new String[1 + (isMore ? limit : quickTrunk.size())];
-            trunklore[0] = MessagesConfig.ICONLORE_TRUNK_CONTAINS;
-            int trunkI = 1;
-            for (ItemStack is : quickTrunk) {
-                if (isMore && trunkI == limit) {
-                    trunklore[trunkI] = ChatColor.GRAY + "+" + (quickTrunk.size() - trunkI) + " more...";
-                    break;
-                }
-                if (is != null) {
-                    trunklore[trunkI] = ChatColor.GRAY + is.getType().name() + ":" + is.getAmount();
-                    trunkI++;
-                }
-            }
-            this.setItem(4, new GuiItem(ItemFact.a(Material.CHEST, MessagesConfig.ICON_TRUNK, trunklore), (e) -> {
-                Main.DEBUG("will open trunk");
-                e.getWhoClicked().openInventory(ve.getTrunk());
+        setupContents();
+        setupCustomization();
+        setupAccess();
+    }
+
+    /**
+     * Trunk, fuel, seats and pickup
+     */
+    private void setupContents() {
+        if (Main.enableTrunks && ve.getTrunk().getSize() > 0) {
+            this.setItem(19, new GuiItem(MenuIcon.TRUNK.item(player, MessagesConfig.ICON_TRUNK, describeTrunk()), e -> {
+                click();
+                player.openInventory(ve.getTrunk());
             }));
         }
 
-        if (ve.getWhiteList() != null) {
-            String[] lore = new String[1 + ve.getWhiteList().size()];
-            lore[0] = MessagesConfig.ICONLORE_LIST_WHITELIST;
-            int i = 1;
-            for (UUID pass : ve.getWhiteList()) {
-                OfflinePlayer op = Bukkit.getOfflinePlayer(pass);
-                lore[i] = ChatColor.GRAY + op.getName();
-                i++;
-            }
-            this.setItem(1, new GuiItem(ItemFact.askull(null, MessagesConfig.ICON_ADD_WHITELIST, lore), (e) -> {
-                Main.DEBUG("will open add whitelist");
-                new AddWhitelistMenu((Player) e.getWhoClicked(), this, ve).open();
-            }));
-            this.setItem(10, new GuiItem(ItemFact.a(Material.BARRIER, MessagesConfig.ICON_REMOVE_WHITELIST, lore), (e) -> {
-                Main.DEBUG("will open add whitelist");
-                new RemoveWhitelistMenu((Player) e.getWhoClicked(), this, ve).open();
-            }));
-        }
-        this.setItem(5, new GuiItem(ItemFact.a(Material.COBBLESTONE_STAIRS, MessagesConfig.ICON_PASSAGERS), (e) -> {
-            Main.DEBUG("will open passagers");
-            new PassengersMenu((Player) e.getWhoClicked(), ve).open();
-        }));
-        this.setItem(0, new GuiItem(ItemFact.a(XMaterial.OAK_SIGN.parseMaterial(), MessagesConfig.translatePublic(ve), MessagesConfig.ICONLORE_PUBLIC), (e) -> {
-            Main.DEBUG("Swapping ispublic from " + ve.allowsPassagers() + " to " + (!ve.allowsPassagers()));
-            ve.setAllowsPassagers(!ve.allowsPassagers());
-            this.updateItem(0, ItemFact.a(XMaterial.OAK_SIGN.parseMaterial(), MessagesConfig.translatePublic(ve), MessagesConfig.ICONLORE_PUBLIC));
-        }));
         if (ve.getType().enableFuel()) {
-            List<ItemStack> quickFuel = new ArrayList<>(Arrays.asList(ve.getFuels().getContents()));
-            int fuelInt = 0;
-            String[] fuelLore = new String[1];
-            for (ItemStack is : quickFuel) {
-                if (is != null)
-                    fuelInt += FuelItemStack.getFuelForItem(is) * is.getAmount();
+            double fuel = (double) ve.getFuel() / ve.getFuelCapacity();
+            int stored = 0;
+            for (ItemStack is : ve.getFuels().getContents()) {
+                if (is != null) stored += FuelItemStack.getFuelForItem(is) * is.getAmount();
             }
-            fuelLore[0] = MessagesConfig.ICONLORE_TRUNK_CONTAINS + " " + (fuelInt / 20) + "s";
-
-
-            this.setItem(7, new GuiItem(ItemFact.a(Material.COAL, MessagesConfig.ICON_CHECK_FUEL, fuelLore), (e) -> {
-                Main.DEBUG("will open check fuel");
-                e.getWhoClicked().openInventory(ve.getFuels());
-            }));
-        }
-        this.setItem(16, new GuiItem(ItemFact.a(Material.IRON_BLOCK, MessagesConfig.ICON_HEALTH, MessagesConfig.ICONLORE_HEALTH_FORMAT.replace("%maxhealth%", ve.getType().getMaxHealth() + "")
-                .replace("%health%", "" + ve.getHealth()))));
-        if (Main.allowVehiclePickup) {
-            this.setItem(8, new GuiItem(ItemFact.a(ve.getType().getMaterial(), ve.getType().getItemData(), true, MessagesConfig.ICON_PICKUP,
-                    MessagesConfig.ICONLORE_PICKUP_OWNER, MessagesConfig.ICONLORE_PICKUP_TRUNK), (e) -> {
-                if(!e.getWhoClicked().hasPermission(PermissionHandler.PERM_PICKUP)) {
-                    return;
-                }
-                Main.DEBUG("will open pickup");
-                if (ve.getOwner() == null || ve.getOwner().equals(e.getWhoClicked().getUniqueId())) {
-                    e.getWhoClicked().closeInventory();
-                    Entity driver;
-
-                    driver = ve.getDriverSeat().getPassenger();
-                    if (driver != null) {
-                        e.getWhoClicked().sendMessage(Main.prefix + MessagesConfig.MESSAGE_CannotPickupWhileInVehicle);
-                        return;
-                    }
-                    e.getWhoClicked().closeInventory();
-
-                    if (e.getWhoClicked().getInventory().firstEmpty() == -1)
-                        e.getWhoClicked().sendMessage(Main.prefix + MessagesConfig.MESSAGE_PICKUP_DROPPED);
-
-                    VehicleUtils.callback(ve,(Player) e.getWhoClicked(),"pickup_menu");
-                }
+            this.setItem(21, new GuiItem(MenuIcon.TANK.item(player, MessagesConfig.ICON_CHECK_FUEL,
+                    VehicleStats.bar(fuel, ChatColor.GOLD) + " " + ChatColor.WHITE + Math.round(Math.min(1, fuel) * 100) + "%",
+                    MessagesConfig.ICONLORE_TRUNK_CONTAINS + " " + (stored / 20) + "s"), e -> {
+                click();
+                player.openInventory(ve.getFuels());
             }));
         }
 
+        this.setItem(23, new GuiItem(MenuIcon.SEATS.item(player, MessagesConfig.ICON_PASSAGERS), e -> {
+            click();
+            new PassengersMenu(player, ve).open();
+        }));
+
+        if (Main.allowVehiclePickup && player.hasPermission(PermissionHandler.PERM_PICKUP)
+                && (ve.getOwner() == null || ve.getOwner().equals(player.getUniqueId()))) {
+            boolean keepsItems = Main.enableGarage && Main.garageKeepTrunk;
+            this.setItem(25, new GuiItem(MenuIcon.PICKUP.item(player, MessagesConfig.ICON_PICKUP, MessagesConfig.ICONLORE_PICKUP_OWNER,
+                    keepsItems ? MessagesConfig.ICONLORE_PICKUP_GARAGE : MessagesConfig.ICONLORE_PICKUP_TRUNK), e -> pickup(keepsItems)));
+        }
+    }
+
+    /**
+     * Tuning and hitched animals
+     */
+    private void setupCustomization() {
+        if (Main.enableUpgrades && isOwner() && player.hasPermission(PermissionHandler.PERM_TUNING)) {
+            this.setItem(28, new GuiItem(MenuIcon.TUNING.item(player, MessagesConfig.ICON_TUNING, MessagesConfig.ICONLORE_TUNING), e -> {
+                click();
+                new TuningMenu(player, this, ve).open();
+            }));
+        }
         if (ve.getType() instanceof AbstractCarriage && !ve.getHitchedAnimals().isEmpty()) {
             AbstractCarriage carriage = (AbstractCarriage) ve.getType();
-            this.setItem(13, new GuiItem(ItemFact.a(XMaterial.LEAD.parseMaterial(), MessagesConfig.ICON_UNHITCH,
+            this.setItem(34, new GuiItem(ItemFact.a(XMaterial.LEAD.parseMaterial(), MessagesConfig.ICON_UNHITCH,
                     MessagesConfig.ICONLORE_UNHITCH.replace("%total%", String.valueOf(ve.getHitchedAnimals().size()))
-                            .replace("%max%", String.valueOf(carriage.getHitchPoints().size()))), (e) -> {
-                e.getWhoClicked().closeInventory();
-                HitchManager.unhitchAll(ve, (Player) e.getWhoClicked());
-            }));
-        }
-
-        if (ve.getOwner() != null) {
-            OfflinePlayer op = Bukkit.getOfflinePlayer(ve.getOwner());
-            String name = op.getName() != null ? op.getName() : "Null Name";
-            this.setItem(17, new GuiItem(ItemFact.a(Material.BARRIER, MessagesConfig.ICON_OWNERSHIP,
-                    MessagesConfig.ICONLORE_currentowner.replaceAll("%owner%", name)), (e) -> {
-                if (ve.getOwner() != null && ve.getOwner().equals(e.getWhoClicked().getUniqueId())) {
-                    ve.setOwner(null);
-                    e.getWhoClicked().sendMessage(Main.prefix + MessagesConfig.MESSAGE_NO_OWNER_NOW);
-                    e.getWhoClicked().closeInventory();
-                }
+                            .replace("%max%", String.valueOf(carriage.getHitchPoints().size()))), e -> {
+                this.close(player);
+                HitchManager.unhitchAll(ve, player);
             }));
         }
     }
 
+    /**
+     * Who can use the vehicle
+     */
+    private void setupAccess() {
+        boolean isPublic = ve.allowsPassagers();
+        this.setItem(37, new GuiItem((isPublic ? MenuIcon.PUBLIC : MenuIcon.PRIVATE).item(player, MessagesConfig.translatePublic(ve), MessagesConfig.ICONLORE_PUBLIC), e -> {
+            ve.setAllowsPassagers(!ve.allowsPassagers());
+            click();
+            refresh();
+        }));
+
+        if (ve.getWhiteList() != null) {
+            List<String> lore = new ArrayList<>();
+            lore.add(MessagesConfig.ICONLORE_LIST_WHITELIST);
+            for (UUID allowed : ve.getWhiteList()) {
+                String name = Bukkit.getOfflinePlayer(allowed).getName();
+                lore.add(ChatColor.GRAY + (name == null ? "?" : name));
+            }
+            this.setItem(39, new GuiItem(MenuIcon.WHITELIST_ADD.item(player, MessagesConfig.ICON_ADD_WHITELIST, lore), e -> {
+                click();
+                new AddWhitelistMenu(player, this, ve).open();
+            }));
+            this.setItem(41, new GuiItem(MenuIcon.WHITELIST_REMOVE.item(player, MessagesConfig.ICON_REMOVE_WHITELIST, lore), e -> {
+                click();
+                new RemoveWhitelistMenu(player, this, ve).open();
+            }));
+        }
+
+        if (ve.getOwner() != null) {
+            OfflinePlayer owner = Bukkit.getOfflinePlayer(ve.getOwner());
+            String name = owner.getName() != null ? owner.getName() : "?";
+            this.setItem(43, new GuiItem(MenuIcon.OWNER.item(player, MessagesConfig.ICON_OWNERSHIP,
+                    MessagesConfig.ICONLORE_currentowner.replace("%owner%", name)), e -> {
+                if (!isOwner()) return;
+                ve.setOwner(null);
+                player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_NO_OWNER_NOW);
+                this.close(player);
+            }));
+        }
+    }
+
+    private boolean isOwner() {
+        return ve.getOwner() == null ? ve.allowUserDriver(player.getUniqueId()) : ve.getOwner().equals(player.getUniqueId());
+    }
+
+    /**
+     * @return the painted vehicle with its statistics
+     */
+    @NotNull ItemStack describeVehicle() {
+        ItemStack item = ItemFact.getItem(ve.getType());
+        VehiclePaint.apply(item, ve.getType(), ve.getProperties());
+
+        double health = ve.getHealth() / ve.getMaxHealth();
+        List<String> lore = new ArrayList<>();
+        lore.add(MessagesConfig.ICON_HEALTH);
+        lore.add(VehicleStats.bar(health, health > 0.5 ? ChatColor.GREEN : health > 0.25 ? ChatColor.YELLOW : ChatColor.RED) + " "
+                + MessagesConfig.ICONLORE_HEALTH_FORMAT.replace("%maxhealth%", format(ve.getMaxHealth())).replace("%health%", format(ve.getHealth())));
+        lore.add("");
+        lore.addAll(VehicleStats.describe(ve.getType(), ve.getProperties()));
+        lore.add("");
+        lore.add(MessagesConfig.STAT_DISTANCE + ChatColor.WHITE + String.format("%.1f km", ve.getProperties().getDistance() / 1000));
+
+        ItemMeta meta = item.getItemMeta();
+        meta.setLore(lore);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static @NotNull String format(double value) {
+        return value >= Integer.MAX_VALUE ? "∞" : String.valueOf(Math.round(value));
+    }
+
+    private @NotNull List<String> describeTrunk() {
+        List<String> lore = new ArrayList<>();
+        lore.add(MessagesConfig.ICONLORE_TRUNK_CONTAINS);
+        int hidden = 0;
+        for (ItemStack is : ve.getTrunk().getContents()) {
+            if (is == null) continue;
+            if (lore.size() > PREVIEW_ITEMS) hidden++;
+            else lore.add(ChatColor.GRAY + is.getType().name().toLowerCase().replace('_', ' ') + " x" + is.getAmount());
+        }
+        if (hidden > 0) lore.add(ChatColor.DARK_GRAY + "+" + hidden);
+        return lore;
+    }
+
+    private void pickup(boolean keepsItems) {
+        this.close(player);
+        if (ve.isInvalid()) return;
+        if (ve.getDriverSeat().getPassenger() != null) {
+            player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_CannotPickupWhileInVehicle);
+            deny();
+            return;
+        }
+        if (!keepsItems && player.getInventory().firstEmpty() == -1)
+            player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_PICKUP_DROPPED);
+        VehicleUtils.callback(ve, player, "pickup_menu");
+    }
 }

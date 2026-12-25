@@ -13,21 +13,21 @@ public class AbstractBoat extends AbstractVehicle {
 
 	@Override
 	public void handleTurnLeft(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() + ve.getType().getRotationDelta());
+		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() + ve.getTurnRate());
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
 			return;
-		ve.setAngle((ve.getAngleRotation() + ve.getType().getRotationDelta()) * this.getRotationMultiplier());
+		ve.setAngle((ve.getAngleRotation() + ve.getTurnRate()) * this.getRotationMultiplier());
 		HeadPoseUtil.setHeadPoseUsingReflection(ve);
 	}
 
 	@Override
 	public void handleTurnRight(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() - ve.getType().getRotationDelta());
+		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() - ve.getTurnRate());
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
 			return;
-		ve.setAngle((ve.getAngleRotation() - ve.getType().getRotationDelta()) * this.getRotationMultiplier());
+		ve.setAngle((ve.getAngleRotation() - ve.getTurnRate()) * this.getRotationMultiplier());
 		HeadPoseUtil.setHeadPoseUsingReflection(ve);
 	}
 
@@ -37,7 +37,7 @@ public class AbstractBoat extends AbstractVehicle {
 		if (!this.handleFuel(ve,player)) {
 			return;
 		}
-		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getType().getMaxSpeed()));
+		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
 	}
 
 	@Override

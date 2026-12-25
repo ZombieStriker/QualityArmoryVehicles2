@@ -142,6 +142,8 @@ public class VehicleLoader {
 			double health = c.getDouble("maxHealth");
 			vehicle.setMaxHealth(health == -1 ? Integer.MAX_VALUE : health);
 		}
+		if (c.contains("fuelCapacity"))
+			vehicle.setFuelCapacity(c.getInt("fuelCapacity"));
 		if (c.contains("soundVolume"))
 			vehicle.setSoundVolume(Float.parseFloat("" + c.getDouble("soundVolume")));
 		if (c.contains("heightOffset"))

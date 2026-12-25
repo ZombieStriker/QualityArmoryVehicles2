@@ -23,34 +23,34 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleTurnLeft(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() + ve.getType().getRotationDelta());
+		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() + ve.getTurnRate());
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
 			return;
-		ve.setAngle((ve.getAngleRotation() + ve.getType().getRotationDelta()) * this.getRotationMultiplier());
+		ve.setAngle((ve.getAngleRotation() + ve.getTurnRate()) * this.getRotationMultiplier());
 		HeadPoseUtil.setHeadPoseUsingReflection(ve);
 	}
 
 	@Override
 	public void handleTurnRight(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() - ve.getType().getRotationDelta());
+		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() - ve.getTurnRate());
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
 			return;
-		ve.setAngle((ve.getAngleRotation() - ve.getType().getRotationDelta()) * this.getRotationMultiplier());
+		ve.setAngle((ve.getAngleRotation() - ve.getTurnRate()) * this.getRotationMultiplier());
 		HeadPoseUtil.setHeadPoseUsingReflection(ve);
 	}
 
 	@Override
 	public void handleSpeedIncrease(VehicleEntity ve, Player player) {
-		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.min(ve.getSpeed() + 0.1, ve.getType().getMaxSpeed()));
+		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
 			return;
 		if (!this.handleFuel(ve,player)) {
 			return;
 		}
-		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getType().getMaxSpeed()));
+		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
 			if (!lastSoundDrive.containsKey(player.getUniqueId())
 					|| System.currentTimeMillis() - lastSoundDrive.get(player.getUniqueId()) > 900) {
 				lastSoundDrive.put(player.getUniqueId(), System.currentTimeMillis());
@@ -60,7 +60,7 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleSpeedDecrease(VehicleEntity ve, Player player) {
-		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.max(ve.getSpeed() - 0.1, -ve.getType().getMaxSpeed()));
+		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.max(ve.getSpeed() - 0.1, -ve.getMaxSpeed()));
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
 			return;
@@ -76,7 +76,7 @@ public class AbstractCar extends AbstractVehicle {
 		if(ve.getSpeed()>0) {
 			ve.setSpeed(Math.max(ve.getSpeed() - 0.1, -ve.getType().getMaxBackupSpeed()));
 		}else{
-			ve.setSpeed(Math.max(ve.getSpeed() + 0.1, -ve.getType().getMaxSpeed()));
+			ve.setSpeed(Math.max(ve.getSpeed() + 0.1, -ve.getMaxSpeed()));
 		}
 
 		if (canPlaySkidSounds()) {

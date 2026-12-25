@@ -46,9 +46,14 @@ permissions:
       qualityarmoryvehicles.garage.other: true
       qualityarmoryvehicles.repair: true
       qualityarmoryvehicles.tracks.admin: true
+      qualityarmoryvehicles.tuning: true
 
   qualityarmoryvehicles.tracks.admin:
     description: Allows admins to configure tram/underground tracks
+    default: op
+
+  qualityarmoryvehicles.tuning:
+    description: Allows the mechanics to buy upgrades for every vehicle
     default: op
 
   qualityarmoryvehicles.default:

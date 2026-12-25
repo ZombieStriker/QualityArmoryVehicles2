@@ -2,6 +2,7 @@ package me.zombie_striker.qav.storage;
 
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.UnlockedVehicle;
+import me.zombie_striker.qav.util.YamlUtil;
 import me.zombie_striker.qav.VehicleEntity;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -330,16 +331,7 @@ class SqlStorage implements VehicleStorage {
 	private static @NotNull Map<String, Object> read(@NotNull String data) throws InvalidConfigurationException {
 		YamlConfiguration yaml = new YamlConfiguration();
 		yaml.loadFromString(data);
-		return toMap(yaml);
-	}
-
-	private static @NotNull Map<String, Object> toMap(@NotNull ConfigurationSection section) {
-		Map<String, Object> map = new LinkedHashMap<>();
-		for (String key : section.getKeys(false)) {
-			Object value = section.get(key);
-			map.put(key, value instanceof ConfigurationSection ? toMap((ConfigurationSection) value) : value);
-		}
-		return map;
+		return YamlUtil.toMap(yaml);
 	}
 
 	private static @NotNull Logger logger() {

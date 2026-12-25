@@ -2,8 +2,9 @@ package me.zombie_striker.qav.util;
 
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.UnlockedVehicle;
+import me.zombie_striker.qav.upgrades.Upgrade;
+import me.zombie_striker.qav.upgrades.VehiclePaint;
 import org.bukkit.ChatColor;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.inventory.ItemStack;
@@ -41,13 +42,17 @@ public final class VehicleItemData {
 			lore.add("");
 			if (vehicle.getVehicleType() != null) {
 				lore.add(ChatColor.GRAY + "Health: " + ChatColor.RED + Math.round(vehicle.getHealth()) + ChatColor.GRAY + "/"
-						+ ChatColor.RED + Math.round(vehicle.getVehicleType().getMaxHealth()));
+						+ ChatColor.RED + Math.round(Upgrade.getMaxHealth(vehicle.getVehicleType(), vehicle.getProperties())));
 			}
+			if (vehicle.getProperties().getPlate() != null)
+				lore.add(ChatColor.GRAY + "Plate: " + ChatColor.WHITE + vehicle.getProperties().getPlate());
 			if (vehicle.getFuel() > 0)
 				lore.add(ChatColor.GRAY + "Fuel: " + ChatColor.GOLD + vehicle.getFuel());
 			meta.setLore(lore);
 			meta.getPersistentDataContainer().set(key(), PersistentDataType.STRING, yaml.saveToString());
 			item.setItemMeta(meta);
+			if (vehicle.getVehicleType() != null)
+				VehiclePaint.apply(item, vehicle.getVehicleType(), vehicle.getProperties());
 		} catch (Exception | LinkageError ignored) {
 		}
 		return item;
@@ -66,9 +71,7 @@ public final class VehicleItemData {
 
 			YamlConfiguration yaml = new YamlConfiguration();
 			yaml.loadFromString(data);
-			Map<String, Object> values = yaml.getValues(false);
-			values.replaceAll((key, value) -> value instanceof ConfigurationSection ? ((ConfigurationSection) value).getValues(false) : value);
-			return new UnlockedVehicle(values);
+			return new UnlockedVehicle(YamlUtil.toMap(yaml));
 		} catch (InvalidConfigurationException | RuntimeException | LinkageError ignored) {
 			return null;
 		}

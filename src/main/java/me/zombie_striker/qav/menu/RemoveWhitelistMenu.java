@@ -5,6 +5,7 @@ import dev.triumphteam.gui.guis.GuiItem;
 import me.zombie_striker.qav.ItemFact;
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.MessagesConfig;
+import me.zombie_striker.qav.ui.Glyphs;
 import me.zombie_striker.qav.VehicleEntity;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -21,7 +22,7 @@ public class RemoveWhitelistMenu extends Menu {
     private final VehicleEntity ve;
 
     public RemoveWhitelistMenu(@NotNull Player player, OverviewMenu overview, VehicleEntity vehicle) {
-        super(4, MessagesConfig.MENU_REMOVE_ALLOWED_TITLE.replace("%cartype%", vehicle.getType().getDisplayname()), player);
+        super(4, MessagesConfig.MENU_REMOVE_ALLOWED_TITLE.replace("%cartype%", vehicle.getType().getDisplayname()), player, Glyphs.Background.LIST_SMALL);
         this.overview = overview;
         this.ve = vehicle;
     }

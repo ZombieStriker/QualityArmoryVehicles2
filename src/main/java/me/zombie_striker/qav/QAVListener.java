@@ -14,6 +14,7 @@ import me.zombie_striker.qav.hitbox.VehicleHitbox;
 import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.menu.OverviewMenu;
+import me.zombie_striker.qav.menu.TuningMenu;
 import me.zombie_striker.qav.perms.PermissionHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
@@ -98,7 +99,7 @@ public class QAVListener implements Listener {
         ItemStack item = player.getInventory().getItemInMainHand();
 
         if (player.hasPermission("qualityarmoryvehicles.repair") && Main.repairItem.isItem(item)) {
-            if (ve.getHealth() >= ve.getType().getMaxHealth()) {
+            if (ve.getHealth() >= ve.getMaxHealth()) {
                 return;
             }
 
@@ -106,7 +107,7 @@ public class QAVListener implements Listener {
             Bukkit.getPluginManager().callEvent(event);
             if (event.isCancelled()) return;
 
-            ve.setHealth(ve.getType().getMaxHealth());
+            ve.setHealth(ve.getMaxHealth());
             player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_REPAIR);
             return;
         }
@@ -119,6 +120,8 @@ public class QAVListener implements Listener {
         boolean override = player.hasPermission(PermissionHandler.PERM_OVERRIDE_WHITELIST) || VehicleUtils.isOverrideWhitelisted(uuid);
         boolean canDrive = ve.allowUserDriver(uuid) || override;
         boolean canRide = ve.allowUserPassager(uuid) || override;
+
+        if (player.isSneaking() && openTuning(player, ve)) return;
 
         if (player.isSneaking() && ve.allowUserDriver(uuid)) {
             if (player.hasPermission(PermissionHandler.PERM_OPEN_VEHICLE_GUI)) {
@@ -286,6 +289,15 @@ public class QAVListener implements Listener {
         handleInteraction(e.getPlayer(), getHand(e), ve, getClickedPoint(e, ve));
     }
 
+    /**
+     * Lets the mechanics tune the vehicles they can't drive.
+     */
+    private static boolean openTuning(Player player, VehicleEntity ve) {
+        if (ve.allowUserDriver(player.getUniqueId()) || !TuningMenu.canUse(player)) return false;
+        new TuningMenu(player, new OverviewMenu(player, ve), ve).open();
+        return true;
+    }
+
     @EventHandler
     public void onManipulate(PlayerArmorStandManipulateEvent e) {
         VehicleEntity ve = null;
@@ -310,6 +322,8 @@ public class QAVListener implements Listener {
         if (tryHitch(e.getPlayer(), e.getHand(), ve)) {
             return;
         }
+        if (e.getPlayer().isSneaking() && openTuning(e.getPlayer(), ve)) return;
+
         boolean trackAuto = ve.isTrackAutomatic() && ve.getType() instanceof AbstractTrain;
         if (ve.allowUserPassager(e.getPlayer().getUniqueId())) {
             if (e.getPlayer().isSneaking() && ve.allowUserDriver(e.getPlayer().getUniqueId())) {
