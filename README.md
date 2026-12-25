@@ -18,14 +18,23 @@
 
 - **Cars** - Drivable cars with fuel, health and adjustable speed
 - **Planes & Helicopters** - Take off, fly and land
-- **Boats** - Vehicles built for the water
+- **Boats & Submarines** - Sail, or dive with oxygen, ballast tanks and torpedoes
+- **Hovercrafts** - Glide over the ground and the water
 - **Trains & Trams** - Rail vehicles that run on configurable tram/underground tracks
-- **Tractors & Drills** - Utility vehicles
+- **Tractors & Drills** - Farm whole fields and bore tunnels
 - **Horse-drawn Carriages** - Hitch horses to carriages by hand
 - **Custom Models** - 3D vehicle models through the resource pack, with ModelEngine support
 
 ### 🛠️ Gameplay
 
+- **Driving Physics & HUD** - Gears, grip, slopes, drifts and crashes, with a speedometer on the screen
+- **Upgrades & Paint** - Engine, armor, tank, tires and trunk upgrades, colors, liveries and license plates
+- **Persistent Vehicles** - Every vehicle keeps its health, fuel, trunk and upgrades (SQLite, MySQL or YAML)
+- **Fuel Pumps & Mechanics** - Placed by the server, or bought and managed by the players
+- **Races** - Checkpoints, laps, live positions, best times, entry fees and prizes
+- **Manual Gears** - Optional, for every car or only for some: shift with the mouse wheel and watch the revs
+- **Custom Controls** - Choose what every key does in the file of each vehicle
+- **In-Game Editor** - Move seats, hitboxes and attachments with the mouse wheel and see the changes live
 - **Fuel & Repair** - Register fuel items and repair damaged vehicles
 - **Garage** - Store vehicles and call them back with `/garage`
 - **Passenger Seats** - Configurable seats, seat sizes and passenger whitelists
@@ -60,6 +69,7 @@
 
 ### Optional Enhancements
 
+- **[QualityArmory resource pack](https://github.com/ZombieStriker/QualityArmory-Resourcepack)** - Models, menus and HUD (the new ones need 1.21.4+)
 - **QualityArmory** - Shared resource pack and gun integration
 - **ModelEngine** - Animated vehicle models
 - **Vault** - Economy for the vehicle shop
@@ -92,7 +102,7 @@ The API lives in the `me.zombie_striker.qav.api` package. `QualityArmoryVehicles
 
 #### Custom attachments
 
-Attachments are extra model parts that follow a vehicle (the built-in types are `Wheel` and `Turret`). Extend
+Attachments are extra model parts that follow a vehicle (the built-in types are `Wheel`, `Turret`, `Rotor`, `Drill` and `Implement`). Extend
 `me.zombie_striker.qav.attachments.Attachment` and register a type to use it in the `attachments` section of the
 vehicle files. It can be registered at any time, vehicles already loaded are updated:
 
@@ -133,6 +143,9 @@ Override `update` to change the per-vehicle `AttachmentState` every tick, `getLo
 - `/qav tracks` - Set up tram/underground tracks
 - `/qav reload` - Reload the configuration
 - `/qav hitbox` - Show the vehicle hitboxes and seats
+- `/qav editor` - Edit the vehicle you are looking at
+- `/qav station` - Buy, place and remove fuel pumps and mechanics
+- `/qav race` - Open the races, `/qav race create <name>` to make a new one
 - `/garage` - Open your garage
 
 ### Key Permissions
@@ -144,6 +157,11 @@ Override `update` to change the per-vehicle `AttachmentState` every tick, `getLo
 - `qualityarmoryvehicles.shop` - Open the shop
 - `qualityarmoryvehicles.craft` - Craft vehicles
 - `qualityarmoryvehicles.garage` - Use the garage
+- `qualityarmoryvehicles.tuning` - For the mechanics (not given by default): upgrade any vehicle with sneak + right click
+- `qualityarmoryvehicles.paint`, `.plate` - Paint your vehicles and change their license plate
+- `qualityarmoryvehicles.station.use`, `.station.buy`, `.station.admin` - Use, buy and manage the stations
+- `qualityarmoryvehicles.race`, `.race.admin` - Join and create the races
+- `qualityarmoryvehicles.editor` - Use the vehicle editor
 - `qualityarmoryvehicles.vehiclelimit.<n>` - Own up to `<n>` vehicles
 
 The full list is in [`plugin.yml`](src/main/resources/plugin.yml).
