@@ -22,6 +22,7 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
+import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -33,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 public class VehicleEntity implements ConfigurationSerializable {
+	private static final int SNAPSHOT_INTERVAL = 100;
 
 	public AbstractVehicle vehicleType;
 	@ExposeDebug public boolean allowsPassagers = false;
@@ -65,6 +67,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 	// Folia: global tick in which the last region tick was queued, -1 if none is pending
 	private volatile long tickScheduledAt = -1;
 	private long ticksLived = 0;
+	// Written by the thread owning the vehicle, read by the autosave
+	private volatile Map<String, Object> snapshot = null;
 
 	public VehicleEntity(AbstractVehicle vehicleType, Location location, UUID owner) {
 		this.vehicleType = vehicleType;
@@ -78,6 +82,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 		health = vehicleType.getMaxHealth();
 
 		Main.vehicles.add(this);
+		Main.markVehiclesDirty();
 	}
 
 	public VehicleEntity(Map<String, Object> data) {
@@ -231,6 +236,83 @@ public class VehicleEntity implements ConfigurationSerializable {
 		return data;
 	}
 
+	/**
+	 * Copies the current state of the vehicle for the autosave. Must be called by the thread owning the vehicle.
+	 */
+	public void updateSnapshot() {
+		if (vehicleType == null || driverseat == null) return;
+
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put(ConfigurationSerialization.SERIALIZED_TYPE_KEY, ConfigurationSerialization.getAlias(VehicleEntity.class));
+		data.putAll(serialize());
+		data.computeIfPresent("fuels", (key, items) -> copy((ItemStack[]) items));
+		data.computeIfPresent("inventory", (key, items) -> copy((ItemStack[]) items));
+		snapshot = data;
+	}
+
+	private static List<ItemStack> copy(ItemStack[] items) {
+		List<ItemStack> copy = new ArrayList<>(items.length);
+		for (ItemStack item : items) {
+			copy.add(item == null ? null : item.clone());
+		}
+		return copy;
+	}
+
+	/**
+	 * @return the last saved state of the vehicle, null if it has not been ticked yet
+	 */
+	public @Nullable Map<String, Object> getSnapshot() {
+		return snapshot;
+	}
+
+	/**
+	 * Called when the chunk of an entity used by a vehicle is loaded. The entity objects known by the vehicle are no
+	 * longer valid after the chunk got unloaded, so they are replaced with the loaded ones. Entities that no vehicle
+	 * is using, like the ones saved with the world before a crash, are removed.
+	 */
+	static void restoreEntity(@NotNull Entity entity) {
+		boolean known = false;
+		String name = entity.getCustomName().trim();
+		for (VehicleEntity ve : Main.vehicles) {
+			if (ve.adopt(entity)) return;
+			if (name.endsWith(ve.vehicleUUID.toString())) known = true;
+		}
+
+		// On Folia the vehicles look for their entities after the chunk is loaded (see loadOnFolia)
+		if (!known && SchedulerUtil.isFolia()) return;
+		Main.DEBUG("Removed leftover vehicle entity: " + name);
+		entity.remove();
+	}
+
+	private boolean adopt(@NotNull Entity entity) {
+		boolean used = false;
+		if (isSame(driverseat, entity)) {
+			driverseat = entity;
+			used = true;
+		}
+		for (int i = 0; i < modelParts.size(); i++) {
+			if (!isSame(modelParts.get(i), entity)) continue;
+			modelParts.set(i, (ArmorStand) entity);
+			used = true;
+		}
+		used |= adopt(passagers, entity);
+		used |= adopt(attachments, entity);
+		return used;
+	}
+
+	private static boolean adopt(Map<Integer, Entity> entities, Entity entity) {
+		for (Map.Entry<Integer, Entity> entry : entities.entrySet()) {
+			if (!isSame(entry.getValue(), entity)) continue;
+			entry.setValue(entity);
+			return true;
+		}
+		return false;
+	}
+
+	private static boolean isSame(@Nullable Entity known, @NotNull Entity loaded) {
+		return known != null && known.getUniqueId().equals(loaded.getUniqueId());
+	}
+
 	public void spawnOrFind(Location loc) {
 		if (driverseat != null && driverseat.isValid()) {
 			return;
@@ -380,6 +462,9 @@ public class VehicleEntity implements ConfigurationSerializable {
 	}
 
 	public void tick() {
+		// The chunk is not loaded
+		if (driverseat != null && !driverseat.isValid()) return;
+
 		vehicleType.tick(this);
 		if (isInvalid()) return;
 
@@ -390,7 +475,10 @@ public class VehicleEntity implements ConfigurationSerializable {
 			boundingBox.setLocation((modelParts.isEmpty() ? driverseat : getModelEntity()).getLocation());
 		}
 		HitboxEntities.update(this);
-		HitboxVisualizer.tick(this, ticksLived++);
+		HitboxVisualizer.tick(this, ticksLived);
+		if (snapshot == null || ticksLived % SNAPSHOT_INTERVAL == 0)
+			updateSnapshot();
+		ticksLived++;
 	}
 
 	/**
@@ -651,7 +739,10 @@ public class VehicleEntity implements ConfigurationSerializable {
 		passagers.clear();
 		modelParts.clear();
 		attachments.clear();
-		if (!disabling) Main.vehicles.remove(this);
+		if (!disabling) {
+			Main.vehicles.remove(this);
+			Main.markVehiclesDirty();
+		}
 		Main.DEBUG(this.getVehicleUUID() + " removed: " + message);
 	}
 

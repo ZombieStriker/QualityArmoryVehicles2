@@ -634,7 +634,8 @@ public abstract class AbstractVehicle {
 			Player player = (Player) passenger;
 			// Handle protection
 			if (!ProtectionHandler.canMove(player,vehicleEntity.getDriverSeat().getLocation())) {
-				VehicleUtils.callback(vehicleEntity, Bukkit.getPlayer(vehicleEntity.getOwner()), "Not allowed");
+				UUID owner = vehicleEntity.getOwner();
+				VehicleUtils.callback(vehicleEntity, owner == null ? null : Bukkit.getPlayer(owner), "Not allowed");
 			}
 
 			// Send actionbar

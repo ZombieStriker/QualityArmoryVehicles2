@@ -79,13 +79,26 @@ public class BlockCollisionUtil {
 
 
     public static Material getMaterial(Location location) {
-        if (CACHE.containsKey(location)) {
-            return CACHE.get(location);
+        Location key = getKey(location);
+        Material cached = CACHE.get(key);
+        if (cached != null) {
+            return cached;
         }
 
         Material material = location.getBlock().getType();
-        CACHE.put(location, material);
+        CACHE.put(key, material);
         return material;
+    }
+
+    /**
+     * Forgets the block at the location. Must be called when the plugin changes a block.
+     */
+    public static void invalidate(Location location) {
+        CACHE.remove(getKey(location));
+    }
+
+    private static Location getKey(Location location) {
+        return new Location(location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
     }
 
     public static boolean isSolid(Location loc) {

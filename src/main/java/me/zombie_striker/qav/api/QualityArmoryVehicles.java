@@ -238,7 +238,12 @@ public class QualityArmoryVehicles {
     }
 
     public static VehicleEntity spawnVehicle(UnlockedVehicle ab, @Nullable Player player) {
-        return spawnVehicle(ab.getVehicleType(), player);
+        VehicleEntity ve = spawnVehicle(ab.getVehicleType(), player);
+        // A destroyed vehicle can't be stored: older versions may have saved it without health
+        if (ve != null && ab.getHealth() > 0) {
+            ve.setHealth(Math.min(ab.getHealth(), ve.getType().getMaxHealth()));
+        }
+        return ve;
     }
 
     public static VehicleEntity spawnVehicle(AbstractVehicle ab, @Nullable Player player) {

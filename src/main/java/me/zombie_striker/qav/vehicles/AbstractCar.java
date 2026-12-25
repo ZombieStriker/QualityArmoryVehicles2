@@ -104,8 +104,8 @@ public class AbstractCar extends AbstractVehicle {
 		basicDirections(vehicleEntity,canJump(),false);
 		if(Main.destroyOnWater && vehicleEntity.isSubmerged()){
 			vehicleEntity.deconstruct(null,"UnderWater");
-			if (Main.enableGarage) {
-				QualityArmoryVehicles.removeUnlockedVehicle(Bukkit.getPlayer(vehicleEntity.getOwner()), vehicleEntity.getType());
+			if (Main.enableGarage && vehicleEntity.getOwner() != null) {
+				QualityArmoryVehicles.removeUnlockedVehicle(Bukkit.getOfflinePlayer(vehicleEntity.getOwner()), vehicleEntity.getType());
 			}
 		}
 	}

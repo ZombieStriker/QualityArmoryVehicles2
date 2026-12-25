@@ -6,10 +6,14 @@ import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.attachments.Attachment;
 import me.zombie_striker.qav.input.VehicleInput;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 
@@ -53,6 +57,25 @@ public class FInputManager implements Listener {
 		}
 
 		if (handled)
+			event.setCancelled(true);
+	}
+
+	/**
+	 * A gunner sits behind the driver: the click hits the driver or the vehicle itself instead of the air, so it would damage them and never fire.
+	 */
+	@EventHandler(priority = EventPriority.LOWEST)
+	public void onHit(EntityDamageByEntityEvent event) {
+		if (!(event.getDamager() instanceof Player) || event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+		Player player = (Player) event.getDamager();
+		if (!QualityArmoryVehicles.isVehicle(player.getVehicle())) return;
+
+		VehicleEntity vehicle = QualityArmoryVehicles.getVehicleEntityByEntity(player.getVehicle());
+		if (vehicle == null) return;
+		Entity hit = event.getEntity();
+		if (QualityArmoryVehicles.getVehicleEntityByEntity(hit) != vehicle
+				&& (hit.getVehicle() == null || QualityArmoryVehicles.getVehicleEntityByEntity(hit.getVehicle()) != vehicle)) return;
+
+		if (handle(player, VehicleInput.LMB, FInput.ClickType.LEFT))
 			event.setCancelled(true);
 	}
 
