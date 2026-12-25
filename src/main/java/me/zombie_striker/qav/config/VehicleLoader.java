@@ -14,6 +14,9 @@ import me.zombie_striker.qav.finput.FInput;
 import me.zombie_striker.qav.finput.FInputManager;
 import me.zombie_striker.qav.hitbox.HitboxBox;
 import me.zombie_striker.qav.hooks.model.Animation;
+import me.zombie_striker.qav.input.Controls;
+import me.zombie_striker.qav.input.VehicleAction;
+import me.zombie_striker.qav.input.VehicleInput;
 import me.zombie_striker.qav.qamini.QAMini;
 import me.zombie_striker.qav.render.PlateSpot;
 import me.zombie_striker.qav.vehicles.*;
@@ -272,6 +275,7 @@ public class VehicleLoader {
 			((AbstractCarriage) vehicle).loadHitchSettings(c);
 		}
 		vehicle.loadSettings(c);
+		registerControls(vehicle, c);
 		registerInput(vehicle, FInput.ClickType.RIGHT, c);
 		registerInput(vehicle, FInput.ClickType.F, c);
 		registerInput(vehicle, FInput.ClickType.LEFT, c);
@@ -389,12 +393,28 @@ public class VehicleLoader {
 		}
 	}
 
+	/**
+	 * The keys of the file can be changed with any action or input.
+	 */
+	private static void registerControls(AbstractVehicle vehicle, @NotNull ConfigurationSection config) {
+		ConfigurationSection keys = config.getConfigurationSection("InputManager.keys");
+		if (keys == null) return;
+		for (String key : keys.getKeys(false)) {
+			VehicleInput input = VehicleInput.getByName(key);
+			String action = keys.getString(key, "none");
+			// Other plugins can add their inputs later
+			if (input == null || !Controls.isValid(action))
+				QualityArmoryVehicles.getPlugin().getLogger().warning("Unknown key \"" + key + ": " + action + "\" for vehicle \"" + vehicle.getName() + "\"");
+			if (input != null) vehicle.getControls().put(input, action);
+		}
+	}
+
 	private static void registerInput(AbstractVehicle vehicle, FInput.@NotNull ClickType type, @NotNull ConfigurationSection config) {
 		if (!config.contains("InputManager.keys."+type.getId())) return;
 
 		String input = config.getString("InputManager.keys."+type.getId(), "none");
 
-		if (!input.equalsIgnoreCase("none")) {
+		if (VehicleAction.getByName(input) == null) {
 			vehicle.getInputs().put(type.toString(), FInputManager.getHandler(input));
 		}
 	}

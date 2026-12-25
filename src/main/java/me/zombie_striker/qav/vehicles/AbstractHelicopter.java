@@ -48,6 +48,11 @@ public class AbstractHelicopter extends AbstractVehicle {
 		}
 	}
 
+	@Override
+	public void handleVertical(VehicleEntity ve, boolean up) {
+		ve.setDirectionYHeight(up ? 1 : -1);
+	}
+
 	@SuppressWarnings("deprecation")
 	@Override
 	public void tick(VehicleEntity vehicleEntity) {

@@ -4,6 +4,7 @@ import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.VehicleEntity;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.attachments.Attachment;
+import me.zombie_striker.qav.input.Controls;
 import me.zombie_striker.qav.input.VehicleInput;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
@@ -45,7 +46,7 @@ public class FInputManager implements Listener {
 
 	@EventHandler
 	public void onF(PlayerSwapHandItemsEvent event) {
-		if (handle(event.getPlayer(), VehicleInput.F, FInput.ClickType.F))
+		if (handle(event.getPlayer(), VehicleInput.F))
 			event.setCancelled(true);
 	}
 
@@ -56,9 +57,9 @@ public class FInputManager implements Listener {
 
 		boolean handled = false;
 		if (event.getAction().equals(Action.LEFT_CLICK_AIR) || event.getAction().equals(Action.LEFT_CLICK_BLOCK)) {
-			handled = handle(event.getPlayer(), VehicleInput.LMB, FInput.ClickType.LEFT);
+			handled = handle(event.getPlayer(), VehicleInput.LMB);
 		} else if (event.getAction().equals(Action.RIGHT_CLICK_AIR) || event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
-			handled = handle(event.getPlayer(), VehicleInput.RMB, FInput.ClickType.RIGHT);
+			handled = handle(event.getPlayer(), VehicleInput.RMB);
 		}
 
 		if (handled)
@@ -80,7 +81,7 @@ public class FInputManager implements Listener {
 		if (QualityArmoryVehicles.getVehicleEntityByEntity(hit) != vehicle
 				&& (hit.getVehicle() == null || QualityArmoryVehicles.getVehicleEntityByEntity(hit.getVehicle()) != vehicle)) return;
 
-		if (handle(player, VehicleInput.LMB, FInput.ClickType.LEFT))
+		if (handle(player, VehicleInput.LMB))
 			event.setCancelled(true);
 	}
 
@@ -89,7 +90,7 @@ public class FInputManager implements Listener {
 	 *
 	 * @return true if the click was used
 	 */
-	private boolean handle(Player player, VehicleInput vehicleInput, FInput.ClickType clickType) {
+	private boolean handle(Player player, VehicleInput vehicleInput) {
 		if (player.getVehicle() == null || !QualityArmoryVehicles.isVehicle(player.getVehicle())) return false;
 
 		VehicleEntity vehicle = QualityArmoryVehicles.getVehicleEntityByEntity(player.getVehicle());
@@ -101,11 +102,6 @@ public class FInputManager implements Listener {
 		if (vehicle.handleAttachmentInput(player, seat, vehicleInput)) return true;
 		if (seat != Attachment.DRIVER_SEAT) return false;
 
-		FInput input = vehicle.getType().getInput(clickType);
-		if (input == null) return false;
-
-		Main.DEBUG("Calling " + input + " Input for " + vehicle.getType().getName());
-		input.onInput(vehicle);
-		return true;
+		return vehicle.use(player, Controls.get(vehicle.getType(), vehicleInput), vehicleInput);
 	}
 }

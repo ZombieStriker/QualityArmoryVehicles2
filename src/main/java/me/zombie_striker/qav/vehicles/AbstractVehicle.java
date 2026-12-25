@@ -11,6 +11,7 @@ import me.zombie_striker.qav.hitbox.VehicleHitbox;
 import me.zombie_striker.qav.hooks.ProtectionHandler;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
+import me.zombie_striker.qav.input.VehicleInput;
 import me.zombie_striker.qav.nms.NMSUtil;
 import me.zombie_striker.qav.physics.DrivingState;
 import me.zombie_striker.qav.render.PlateSpot;
@@ -40,6 +41,7 @@ public abstract class AbstractVehicle {
 
 	private double rotationMultiplier = 1;
 	private Map<String,FInput> inputs = new HashMap<>();
+	private final Map<VehicleInput, String> controls = new EnumMap<>(VehicleInput.class);
 	private double widthRadius = 5;
 	private double height = 4;
 	private String internalName;
@@ -862,6 +864,19 @@ public abstract class AbstractVehicle {
 
 	public Map<String,FInput> getInputs() {
 		return inputs;
+	}
+
+	/**
+	 * @return the keys changed by the file of the vehicle, with the names of the actions or of the inputs
+	 */
+	public @NotNull Map<VehicleInput, String> getControls() {
+		return controls;
+	}
+
+	/**
+	 * Moves the vehicle up or down, for the players that have a key for it.
+	 */
+	public void handleVertical(VehicleEntity ve, boolean up) {
 	}
 
 	public double getRotationMultiplier() {

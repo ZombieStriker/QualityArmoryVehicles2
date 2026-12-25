@@ -24,6 +24,7 @@ import me.zombie_striker.qav.hooks.QualityArmoryListener;
 import me.zombie_striker.qav.hooks.QuickShopHook;
 import me.zombie_striker.qav.hooks.implementation.WorldGuardHook;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
+import me.zombie_striker.qav.input.Controls;
 import me.zombie_striker.qav.input.LegacyInputListener;
 import me.zombie_striker.qav.input.ModernInputListener;
 import me.zombie_striker.qav.nms.NMSUtil;
@@ -334,6 +335,7 @@ public class Main extends JavaPlugin {
 		}
 		Bukkit.getPluginManager().registerEvents(vehicleStorage, this);
 		Bukkit.getPluginManager().registerEvents(new ChatPrompt(), this);
+		Controls.register(this);
 		if ((boolean) a("stations.enabled", true)) {
 			stations = new StationManager(this);
 			stations.enable();
