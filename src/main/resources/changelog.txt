@@ -1,3 +1,14 @@
+2.7
+  Changelog:
+    - Vehicles taken from the garage keep their health instead of being repaired for free
+    - Spawned vehicles are saved while the server is running ("autoSaveSeconds"), so a crash no longer deletes them
+    - Fixed vehicles that stopped working after their chunk was unloaded, and the armor stands left behind by crashes
+    - Drills need a driver and fuel, respect protection plugins, and no longer break containers, bedrock or the blocks in "drills.blacklistedBlocks"
+    - Fixed vehicles colliding with blocks that were already broken
+    - Fixed errors with vehicles that have no owner
+    - Fixed the gunners hitting their own vehicle instead of firing
+
+
 2.6
   Changelog:
     - Added Horse-drawn carriages with manual hitching

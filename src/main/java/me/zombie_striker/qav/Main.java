@@ -120,6 +120,10 @@ public class Main extends JavaPlugin {
 	public static boolean enable_RequirePermToBuyVehicle = false;
 	public static boolean useHeads = true;
 	private static File vehicledatayml;
+	private static VehicleDataStorage vehicleStorage;
+	private static int autoSaveInterval = 60;
+	public static double drillMaxHardness = 50;
+	public static Set<String> drillBlacklist = new HashSet<>();
 	// Roughly 1 coal for 25 seconds. 64 coal for ~26 minutes
 	private static boolean USE_MANUAL_13 = false;
 	public static boolean useDamage = false;
@@ -308,6 +312,10 @@ public class Main extends JavaPlugin {
 			}
 		}
 
+		vehicleStorage = new VehicleDataStorage(vehicledatayml);
+		vehicleStorage.start(autoSaveInterval);
+		VehicleChunkListener.register(this);
+
 		final long[] globalTicks = {0};
 		Main.foliaLib.getScheduler().runTimer(() -> {
 			long now = globalTicks[0]++;
@@ -358,12 +366,9 @@ public class Main extends JavaPlugin {
 			trainAssignController.shutdown();
 		}
 
-		FileConfiguration yaml = new YamlConfiguration();
-		yaml.set("data",vehicles);
-		try {
-			yaml.save(vehicledatayml);
-		} catch (IOException e) {
-			e.printStackTrace();
+		if (vehicleStorage != null) {
+			vehicleStorage.close();
+			vehicleStorage = null;
 		}
 
 		for (VehicleEntity ve : vehicles) {
@@ -514,6 +519,9 @@ public class Main extends JavaPlugin {
 
 		DebugManager.setShouldDisplayInConsole((boolean) a("ENABLE_DEBUG", false));
 		enableTrunks = (boolean) a("enable_VehiclesHaveTrunks", enableTrunks);
+		drillMaxHardness = ((Number) a("drills.maxHardness", drillMaxHardness)).doubleValue();
+		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
+		autoSaveInterval = ((Number) a("autoSaveSeconds", autoSaveInterval)).intValue();
 		a("blockAccelerationReduction.BLOCK_NAME", 1.0);
 		for (String s : getConfig().getConfigurationSection("blockAccelerationReduction")
 				.getKeys(false)) {
@@ -541,6 +549,14 @@ public class Main extends JavaPlugin {
 		HitboxEntities.init();
 	}
 
+
+	/**
+	 * Saves the vehicles as soon as possible instead of waiting for the next autosave.
+	 */
+	public static void markVehiclesDirty() {
+		VehicleDataStorage storage = vehicleStorage;
+		if (storage != null) storage.markDirty();
+	}
 
 	public static Object a(String path, Object o) {
 		if (QualityArmoryVehicles.getPlugin().getConfig().contains(path))

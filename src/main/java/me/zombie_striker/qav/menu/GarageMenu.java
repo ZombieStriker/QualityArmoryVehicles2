@@ -64,7 +64,7 @@ public class GarageMenu extends Menu {
                     QualityArmoryVehicles.removeUnlockedVehicle(target, unlockedVehicle);
                     Main.vehicles
                             .stream()
-                            .filter((entity) -> entity.getOwner().equals(target.getUniqueId()))
+                            .filter((entity) -> target.getUniqueId().equals(entity.getOwner()))
                             .filter((entity) -> entity.getType().getName().equals(unlockedVehicle.getVehicleType().getName()))
                             .findFirst()
                             .ifPresent((ve) -> VehicleUtils.callback(ve, target, "Garage callback"));

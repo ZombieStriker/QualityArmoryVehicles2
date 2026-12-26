@@ -309,6 +309,7 @@ public class MessagesConfig {
 				a("Messages.NoPermissionToDrive", MESSAGE_NO_PERM_DRIVE));
 		COMMANDMESSAGES_NO_PERM = (
 				a("Commands.NoPermission", COMMANDMESSAGES_NO_PERM));
+		COMMANDMESSAGES_VALID_VEHICLE = a("Commands.InvalidVehicle", COMMANDMESSAGES_VALID_VEHICLE);
 		COMMANDMESSAGES_ONLY_PLAYERs = (
 				a("Commands.OnlyPlayers", COMMANDMESSAGES_ONLY_PLAYERs));
 		COMMANDMESSAGES_REMOVE_BUGGED = (

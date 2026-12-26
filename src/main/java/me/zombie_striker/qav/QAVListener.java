@@ -16,6 +16,7 @@ import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.menu.OverviewMenu;
 import me.zombie_striker.qav.perms.PermissionHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
+import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ForksUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.util.VehicleUtils;
@@ -30,6 +31,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.*;
@@ -221,6 +224,19 @@ public class QAVListener implements Listener {
                 }
             }
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockPlace(BlockPlaceEvent e) {
+        BlockCollisionUtil.invalidate(e.getBlock().getLocation());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockBreak(BlockBreakEvent e) {
+        BlockCollisionUtil.invalidate(e.getBlock().getLocation());
+        // The block is still there during the event and may be cached again
+        SchedulerUtil.scheduler().runAtLocationLater(e.getBlock().getLocation(),
+                () -> BlockCollisionUtil.invalidate(e.getBlock().getLocation()), 1L);
     }
 
     @EventHandler
