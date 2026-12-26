@@ -54,6 +54,11 @@ public class AbstractDrill extends AbstractCar {
     }
 
     @Override
+    protected boolean hasGearbox() {
+        return false;
+    }
+
+    @Override
     public void loadSettings(@NotNull ConfigurationSection c) {
         power = Math.max(0.01, c.getDouble("drill.power", power));
         front = c.getDouble("drill.front", front);

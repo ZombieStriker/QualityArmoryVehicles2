@@ -41,7 +41,11 @@
     - Added the Hovercraft, it glides and drifts over the ground and the water (see the "hovercraft" section of its file)
     - Added the "rotor" attachment type and the "TORPEDO" input
     - Added configurable controls: the "InputManager.keys" section of the vehicle files accepts all of the keys (FORWARD, BACKWARD, LEFT, RIGHT, SPACE, SHIFT, LMB, RMB, F)
-      with an input or one of ACCELERATE, BRAKE, STEER_LEFT, STEER_RIGHT, SPECIAL, UP, DOWN, EXIT, NONE
+      with an input or one of ACCELERATE, BRAKE, STEER_LEFT, STEER_RIGHT, SPECIAL, UP, DOWN, GEAR_UP, GEAR_DOWN, EXIT, NONE
+    - Added manual gears: R, N and five gears changed with the mouse wheel, each one with its own speed and strength. [S] only brakes, and the dial
+      shows the engine with the gears above it and an arrow when it is time to change. They are disabled by default: enable them for every car with
+      "driving.manualGears" in the config, or for one vehicle with "manualGears" in its file. The wheel can be replaced
+      with the GEAR_UP and GEAR_DOWN keys
 
 2.6
   Changelog:

@@ -156,6 +156,8 @@ public class Main extends JavaPlugin {
 	public static int stationMaxStock = 10000;
 	public static int stationMaxPrice = 100;
 	public static boolean enableDrivingPhysics = true;
+	/** Can be changed by the vehicle files */
+	public static boolean manualGears = false;
 	public static boolean enableDrifting = true;
 	public static boolean enableDriftBoost = true;
 	public static boolean wallCollisions = true;
@@ -577,6 +579,7 @@ public class Main extends JavaPlugin {
 		packInterface = (boolean) a("interface.useResourcePack", packInterface);
 		smoothModels = (boolean) a("interface.smoothModels", smoothModels);
 		enableDrivingPhysics = (boolean) a("driving.physics", enableDrivingPhysics);
+		manualGears = (boolean) a("driving.manualGears", manualGears);
 		enableDrifting = (boolean) a("driving.drifting", enableDrifting);
 		enableDriftBoost = (boolean) a("driving.driftBoost", enableDriftBoost);
 		wallCollisions = (boolean) a("driving.hullCollisions", wallCollisions);

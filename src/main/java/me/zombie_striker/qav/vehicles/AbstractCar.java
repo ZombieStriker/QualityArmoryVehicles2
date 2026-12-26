@@ -75,7 +75,7 @@ public class AbstractCar extends AbstractVehicle {
 	@Override
 	public void handleSpeedDecrease(VehicleEntity ve, Player player) {
 		if (usesPhysics()) {
-			if (ve.getSpeed() > 0 || handleFuel(ve, player)) ve.getDriving().press(DrivingState.Key.BACKWARD);
+			if (ve.getSpeed() > 0 || hasManualGears() || handleFuel(ve, player)) ve.getDriving().press(DrivingState.Key.BACKWARD);
 			return;
 		}
 		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.max(ve.getSpeed() - 0.1, -ve.getMaxSpeed()));
@@ -130,6 +130,22 @@ public class AbstractCar extends AbstractVehicle {
 		if(Main.destroyOnWater && vehicleEntity.isSubmerged()){
 			vehicleEntity.deconstruct(null,"UnderWater");
 		}
+	}
+
+	/**
+	 * @return false if the vehicle has no gears to change
+	 */
+	protected boolean hasGearbox() {
+		return true;
+	}
+
+	public final boolean canHaveManualGears() {
+		return hasGearbox() && usesPhysics();
+	}
+
+	@Override
+	public boolean hasManualGears() {
+		return canHaveManualGears() && (getManualGears() == null ? Main.manualGears : getManualGears());
 	}
 
 	/**

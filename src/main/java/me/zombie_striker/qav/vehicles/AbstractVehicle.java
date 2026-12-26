@@ -77,6 +77,7 @@ public abstract class AbstractVehicle {
 	private float soundVolume = 1;
 	private int trunksize;
 	private int fuelCapacity = 24000;
+	private Boolean manualGears = null;
 	private boolean enableFuels = false;
 	private double frontOffset = 0;
 	private double backOffset = 0;
@@ -450,6 +451,24 @@ public abstract class AbstractVehicle {
 	 */
 	public int getFuelCapacity() {
 		return fuelCapacity;
+	}
+
+	/**
+	 * @return true if the driver changes the gears. Only the vehicles with wheels have them
+	 */
+	public boolean hasManualGears() {
+		return false;
+	}
+
+	/**
+	 * @return the choice of the file of the vehicle, null to follow the config of the plugin
+	 */
+	public @Nullable Boolean getManualGears() {
+		return manualGears;
+	}
+
+	public void setManualGears(@Nullable Boolean manualGears) {
+		this.manualGears = manualGears;
 	}
 
 	public void setFuelCapacity(int fuelCapacity) {

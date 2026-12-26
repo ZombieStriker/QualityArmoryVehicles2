@@ -66,6 +66,11 @@ public class AbstractCarriage extends AbstractCar {
 	}
 
 	@Override
+	protected boolean hasGearbox() {
+		return false;
+	}
+
+	@Override
 	protected double getJumpHeight(VehicleEntity ve) {
 		return HitchManager.getAverageJumpStrength(ve) * jumpMultiplier;
 	}
