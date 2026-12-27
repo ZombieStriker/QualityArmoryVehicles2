@@ -245,6 +245,7 @@ public class VehicleLoader {
 		if (vehicle instanceof AbstractCarriage) {
 			((AbstractCarriage) vehicle).loadHitchSettings(c);
 		}
+		vehicle.loadSettings(c);
 		registerInput(vehicle, FInput.ClickType.RIGHT, c);
 		registerInput(vehicle, FInput.ClickType.F, c);
 		registerInput(vehicle, FInput.ClickType.LEFT, c);

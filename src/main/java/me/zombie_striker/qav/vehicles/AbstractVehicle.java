@@ -17,6 +17,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -136,6 +137,20 @@ public abstract class AbstractVehicle {
 	public abstract void handleSpace(VehicleEntity ve, Player player);
 
 	public abstract void tick(VehicleEntity vehicleEntity);
+
+	/**
+	 * Reads the options used only by this type of vehicle.
+	 *
+	 * @param c the vehicle file
+	 */
+	public void loadSettings(@NotNull ConfigurationSection c) {
+	}
+
+	/**
+	 * Called when a vehicle of this type is removed or unloaded.
+	 */
+	public void onRemove(@NotNull VehicleEntity ve) {
+	}
 
 	public ItemStack getModel() {
 		if (vehicleModel == null) {

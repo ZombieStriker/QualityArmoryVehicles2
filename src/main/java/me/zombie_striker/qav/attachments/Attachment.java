@@ -32,6 +32,12 @@ public abstract class Attachment {
      */
     public static final int NO_SEAT = -2;
 
+    /**
+     * Turns the models that point to the side to the front of the vehicle. They are made this way because the head of an
+     * armor stand can only spin around its side axis.
+     */
+    protected static final double SIDE_TO_FRONT = Math.PI / 2;
+
     private final String name;
     private final int id;
     private final Material material;
