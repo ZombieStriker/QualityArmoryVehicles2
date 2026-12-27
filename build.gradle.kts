@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "me.zombie_striker"
-version = "2.6.0"
+version = "2.7.0-SNAPSHOT"
 description = "QualityArmoryVehicles"
 
 java {
