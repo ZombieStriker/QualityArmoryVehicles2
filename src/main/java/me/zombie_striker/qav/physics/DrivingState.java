@@ -20,6 +20,8 @@ public final class DrivingState {
 	double roll = 0;
 	double slope = 0;
 	int gear = 1;
+	/** 1 to shift up, -1 to shift down */
+	int advice = 0;
 	double rpm = 0;
 	int shiftTicks = 0;
 	int driftTicks = 0;
@@ -115,6 +117,16 @@ public final class DrivingState {
 		return slope;
 	}
 
+	/**
+	 * @return which gear the driver should choose with the manual gears: 1 the next one, -1 the previous one, 0 the current one
+	 */
+	public int getGearAdvice() {
+		return advice;
+	}
+
+	/**
+	 * @return from 1 to 5. With the manual gears also 0 for the neutral and -1 for the reverse
+	 */
 	public int getGear() {
 		return gear;
 	}

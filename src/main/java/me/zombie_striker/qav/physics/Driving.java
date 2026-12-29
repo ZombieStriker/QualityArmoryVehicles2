@@ -25,11 +25,15 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Moves the vehicles: engine with gears, grip of the ground, drifting, slopes and walls.
+ * Moves the vehicles: engine with automatic or manual gears, grip of the ground, drifting, slopes and walls.
  */
 public final class Driving {
 	/** The share of the maximum speed where each gear ends */
 	private static final double[] GEARS = {0.17, 0.35, 0.55, 0.77, 1.01};
+	/** How much each manual gear pulls: the first ones are stronger */
+	private static final double[] TORQUE = {1.3, 1.2, 1.1, 1.05, 1};
+	private static final double SHIFT_RPM = 0.82;
+	private static final int NEUTRAL = 0, REVERSE = -1;
 	private static final double STEP = 1.05;
 	private static final double COLUMN = 0.5;
 	private static final double DRIFT_START = 0.17;
@@ -171,9 +175,12 @@ public final class Driving {
 			power *= 2.2;
 		}
 
+		boolean manual = ve.getType().hasManualGears();
 		if (!state.grounded) {
 			// No wheel touches the ground
 			speed *= 0.998;
+		} else if (manual) {
+			speed = accelerateManual(ve, state, speed, max, top, power, traction);
 		} else if (forward && !(backward && speed > 0)) {
 			if (speed < -0.01) {
 				state.braking = true;
@@ -201,7 +208,98 @@ public final class Driving {
 
 		if (state.shiftTicks > 0) state.shiftTicks--;
 		double share = Math.abs(speed) / Math.max(0.01, top);
+		if (manual) updateManual(ve, state, speed, share);
+		else updateAutomatic(state, speed, share);
+
+		if (speed != before && (forward || backward)) {
+			VehicleChangeSpeedEvent event = new VehicleChangeSpeedEvent(ve, before, speed);
+			Bukkit.getPluginManager().callEvent(event);
+			if (event.isCanceled()) return before;
+		}
+		return speed;
+	}
+
+	/**
+	 * The driver chooses the gear: each one has its own maximum speed, and pulls less when the vehicle is too slow for it.
+	 */
+	private static double accelerateManual(VehicleEntity ve, DrivingState state, double speed, double max, double top, double power, double traction) {
 		int gear = state.gear;
+		boolean gas = state.isPressed(Key.FORWARD);
+		if (state.isPressed(Key.BACKWARD)) {
+			state.braking = Math.abs(speed) > 0.01;
+			return approach(speed, 0, 0.055 * traction);
+		}
+		if (gear != NEUTRAL && gas && speed * gear < -0.01) {
+			// Still moving in the other direction
+			state.braking = true;
+			return approach(speed, 0, 0.055 * traction);
+		}
+		if (gear == REVERSE) {
+			double limit = ve.getType().getMaxBackupSpeed();
+			if (gas) return speed > -limit ? Math.max(-limit, speed - power * 0.8) : approach(speed, -limit, 0.02);
+		} else if (gear > NEUTRAL) {
+			double limit = Math.min(max, GEARS[gear - 1] * top * (state.isBoosting() ? 1.3 : 1));
+			// The engine slows down a vehicle that is too fast for the gear
+			if (speed > limit) return Math.max(limit, speed - 0.022);
+			if (gas) {
+				double pull = (1 - 0.8 * Math.pow(Math.max(0, speed / Math.max(0.01, max)), 1.6)) * TORQUE[gear - 1] * getEffort(gear, speed / Math.max(0.01, top));
+				if (state.shiftTicks > 0) pull *= 0.35;
+				return Math.min(limit, speed + power * pull);
+			}
+		}
+		return approach(speed, 0, (0.005 + 0.012 * Math.abs(speed)) * (gear == NEUTRAL ? 0.6 : 1));
+	}
+
+	/**
+	 * @return from 0.15 when the vehicle is too slow for the gear to 1
+	 */
+	private static double getEffort(int gear, double share) {
+		if (gear <= 1) return 1;
+		double start = GEARS[gear - 2] * 0.75;
+		return Math.max(0.15, Math.min(1, share / start));
+	}
+
+	private static void updateManual(VehicleEntity ve, DrivingState state, double speed, double share) {
+		double rpm = 0;
+		if (state.gear == NEUTRAL) rpm = state.isPressed(Key.FORWARD) ? 0.95 : 0;
+		else if (state.gear == REVERSE) rpm = Math.abs(speed) / Math.max(0.01, ve.getType().getMaxBackupSpeed());
+		else rpm = share / GEARS[state.gear - 1];
+		state.rpm += (0.12 + 0.88 * clamp(rpm, 1) - state.rpm) * 0.4;
+
+		state.advice = 0;
+		if (state.gear > NEUTRAL && state.gear < GEARS.length && state.rpm > SHIFT_RPM) state.advice = 1;
+		else if (state.gear > 1 && speed >= 0 && getEffort(state.gear, share) < 0.6) state.advice = -1;
+	}
+
+	/**
+	 * Changes the manual gear.
+	 *
+	 * @param steps positive for the next gears, negative for the previous ones
+	 */
+	public static void shift(@NotNull VehicleEntity ve, int steps) {
+		if (!ve.getType().hasManualGears() || ve.getDriverSeat() == null) return;
+		DrivingState state = ve.getDriving();
+		int gear = state.gear;
+		for (int i = 0; i < Math.abs(steps); i++) {
+			int next = gear + Integer.signum(steps);
+			if (next < REVERSE || next > GEARS.length) break;
+			// The gears of the other direction don't fit while it is moving
+			if (next == REVERSE && ve.getSpeed() > 0.05 || next == 1 && gear == NEUTRAL && ve.getSpeed() < -0.05) {
+				EffectUtil.sound(ve.getDriverSeat(), "minecraft:block.grindstone.use", 0.35, 1.7);
+				break;
+			}
+			gear = next;
+		}
+		if (gear == state.gear) return;
+		// With the right timing almost no speed is lost
+		state.shiftTicks = gear > state.gear && state.rpm > SHIFT_RPM ? 1 : 4;
+		state.gear = gear;
+		EffectUtil.sound(ve.getDriverSeat(), "minecraft:block.iron_trapdoor.close", 0.3, gear == NEUTRAL ? 1.9 : 1.5);
+	}
+
+	private static void updateAutomatic(DrivingState state, double speed, double share) {
+		// It could have been manual before
+		int gear = Math.max(1, state.gear);
 		if (gear < GEARS.length && share > GEARS[gear - 1]) {
 			gear++;
 			state.shiftTicks = 3;
@@ -212,13 +310,6 @@ public final class Driving {
 		double low = state.gear == 1 ? 0 : GEARS[state.gear - 2] * 0.6;
 		double rpm = 0.12 + 0.88 * clamp((share - low) / (GEARS[state.gear - 1] - low), 1);
 		state.rpm += (Math.max(0, rpm) - state.rpm) * 0.4;
-
-		if (speed != before && (forward || backward)) {
-			VehicleChangeSpeedEvent event = new VehicleChangeSpeedEvent(ve, before, speed);
-			Bukkit.getPluginManager().callEvent(event);
-			if (event.isCanceled()) return before;
-		}
-		return speed;
 	}
 
 	private static void steer(VehicleEntity ve, DrivingState state, double speed, double top, boolean pivots) {

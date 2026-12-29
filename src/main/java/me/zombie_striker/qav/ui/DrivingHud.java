@@ -1,5 +1,7 @@
 package me.zombie_striker.qav.ui;
 
+import me.zombie_striker.qav.input.Controls;
+import me.zombie_striker.qav.input.VehicleAction;
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.MessagesConfig;
 import me.zombie_striker.qav.physics.DrivingState;
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -30,12 +33,16 @@ public final class DrivingHud {
 	private static final int[] HEALTH = {0xE8B0, 0xE8CB, 0xE8E6};
 	private static final int[] AIR = {0xE901, 0xE91C, 0xE937};
 	private static final int LIGHTS = 0xE952;
+	private static final int STRIP = 0xE990, STRIP_WIDTH = 66, SHIFT_UP = 0xE997, SHIFT_DOWN = 0xE998;
 	private static final int NEUTRAL = 10, REVERSE = 11, DRIVE = 12, PARKED = 13;
 	private static final int DRIFT_LIGHT = 0, BRAKE_LIGHT = 1, ENGINE_LIGHT = 2, FUEL_LIGHT = 3, BOOST_LIGHT = 4;
 	private static final int PERIOD = 2;
 
 	/** Until when another message is shown */
 	private static final Map<UUID, Long> PAUSED = new ConcurrentHashMap<>();
+
+	/** Players that already know how to change the gears */
+	private static final Set<UUID> HINTED = ConcurrentHashMap.newKeySet();
 
 	private DrivingHud() {
 	}
@@ -49,6 +56,7 @@ public final class DrivingHud {
 
 	public static void forget(@NotNull UUID player) {
 		PAUSED.remove(player);
+		HINTED.remove(player);
 	}
 
 	public static void update(@NotNull VehicleEntity ve, long ticks) {
@@ -61,6 +69,10 @@ public final class DrivingHud {
 		if (paused != null) {
 			if (paused > System.currentTimeMillis()) return;
 			PAUSED.remove(player.getUniqueId());
+		}
+		if (ve.getType().hasManualGears() && HINTED.add(player.getUniqueId())) {
+			boolean keys = Controls.isUsed(ve.getType(), VehicleAction.GEAR_UP) || Controls.isUsed(ve.getType(), VehicleAction.GEAR_DOWN);
+			if (!keys) player.sendMessage(Main.prefix + MessagesConfig.HUD_GEAR_HINT);
 		}
 		Glyphs.sendActionBar(player, () -> draw(ve, player, ticks), write(ve, player));
 	}
@@ -90,7 +102,9 @@ public final class DrivingHud {
 		int speed = getSpeed(ve);
 		GlyphLine line = new GlyphLine();
 
-		double share = Math.min(1, Math.abs(ve.getSpeed()) / Math.max(0.05, ve.getMaxSpeed() * 1.1));
+		boolean manual = ve.getType().hasManualGears();
+		// With the manual gears the engine is more important than the speed
+		double share = manual ? Math.max(0, Math.min(1, state.getRpm())) : Math.min(1, Math.abs(ve.getSpeed()) / Math.max(0.05, ve.getMaxSpeed() * 1.1));
 		line.at(DIAL_X, DIAL + (int) Math.round(share * (DIAL_FRAMES - 1)), DIAL_WIDTH);
 		String digits = String.valueOf(Math.min(999, speed));
 		int x = CENTER - (digits.length() * 12 - 2) / 2;
@@ -100,6 +114,12 @@ public final class DrivingHud {
 		}
 		line.at(CENTER - 10, KMH, 21);
 		line.at(CENTER - 3, GEAR + getGear(ve, speed), 6);
+
+		if (manual) {
+			line.at(CENTER - STRIP_WIDTH / 2, STRIP + state.getGear() + 1, STRIP_WIDTH);
+			if (state.getGearAdvice() > 0 && ticks / 4 % 2 == 0) line.at(CENTER + 6, SHIFT_UP, 7);
+			if (state.getGearAdvice() < 0 && ticks / 4 % 2 == 0) line.at(CENTER - 14, SHIFT_DOWN, 7);
+		}
 
 		int row = 0;
 		double fuel = getFuel(ve, player);
@@ -121,6 +141,10 @@ public final class DrivingHud {
 	}
 
 	private static int getGear(VehicleEntity ve, int speed) {
+		if (ve.getType().hasManualGears()) {
+			int gear = ve.getDriving().getGear();
+			return gear < 0 ? REVERSE : gear == 0 ? NEUTRAL : gear;
+		}
 		if (ve.getSpeed() < -0.01) return REVERSE;
 		if (speed == 0) return ve.getDriving().isBraking() ? PARKED : NEUTRAL;
 		return ve.getType() instanceof AbstractCar ? ve.getDriving().getGear() : DRIVE;
@@ -135,6 +159,12 @@ public final class DrivingHud {
 		double fuel = getFuel(ve, player);
 		String air = ve.getType() instanceof AbstractSubmarine
 				? MessagesConfig.HUD_AIR.replace("%air%", Math.round(ve.getDriving().getAir() * 100) + "%") : "";
+		if (ve.getType().hasManualGears()) {
+			int gear = ve.getDriving().getGear(), advice = ve.getDriving().getGearAdvice();
+			air += MessagesConfig.HUD_GEAR.replace("%gear%", gear < 0 ? "R" : gear == 0 ? "N" : String.valueOf(gear))
+					.replace("%rpm%", String.valueOf(Math.round(ve.getDriving().getRpm() * 100)))
+					.replace("%shift%", advice > 0 ? "\u25b2" : advice < 0 ? "\u25bc" : "");
+		}
 		return ChatColor.translateAlternateColorCodes('&', MessagesConfig.MESSAGE_ACTIOBAR_MOVE
 				.replace("%type%", ve.getType().getDisplayname())
 				.replace("%fuel%", fuel < 0 ? "\u221e" : Math.round(fuel * 100) + "%")

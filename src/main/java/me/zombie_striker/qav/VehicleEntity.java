@@ -15,6 +15,7 @@ import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.input.Controls;
 import me.zombie_striker.qav.input.VehicleAction;
 import me.zombie_striker.qav.input.VehicleInput;
+import me.zombie_striker.qav.physics.Driving;
 import me.zombie_striker.qav.physics.DrivingState;
 import me.zombie_striker.qav.render.ModelDisplays;
 import me.zombie_striker.qav.ui.DrivingHud;
@@ -648,6 +649,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 			case SPECIAL: vehicleType.handleSpace(this, player); break;
 			case UP: vehicleType.handleVertical(this, true); break;
 			case DOWN: vehicleType.handleVertical(this, false); break;
+			case GEAR_UP: Driving.shift(this, 1); break;
+			case GEAR_DOWN: Driving.shift(this, -1); break;
 			default: break;
 		}
 	}

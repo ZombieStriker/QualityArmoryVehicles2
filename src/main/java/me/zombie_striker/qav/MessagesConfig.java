@@ -109,6 +109,8 @@ public class MessagesConfig {
 	public static String COMMAND_STATION_DESCRIPTION = "Fuel pumps and mechanics";
 	public static String TORPEDO_WATER = "&cTorpedoes can only be launched under the water";
 	public static String TORPEDO_EMPTY = "&cPut some TNT in the trunk to launch torpedoes";
+	public static String HUD_GEAR = " &8| &6Gear: &f%gear% &7(%rpm%%) &a%shift%";
+	public static String HUD_GEAR_HINT = " &7This vehicle has manual gears: change them with the &6mouse wheel&7. [S] only brakes, use &6R&7 to go back.";
 	public static String HUD_AIR = " &8| &fOxygen: &b%air%";
 	public static String TRACTOR_MODE = "&6Implement: &f%mode%";
 	public static String TRACTOR_FARM = "Harvest and plant";
@@ -430,6 +432,8 @@ public class MessagesConfig {
 		COMMAND_STATION_DESCRIPTION = a("Station.Command", COMMAND_STATION_DESCRIPTION);
 		TORPEDO_WATER = a("Torpedo.Water", TORPEDO_WATER);
 		TORPEDO_EMPTY = a("Torpedo.Empty", TORPEDO_EMPTY);
+		HUD_GEAR = a("HUD.Gear", HUD_GEAR);
+		HUD_GEAR_HINT = a("HUD.GearHint", HUD_GEAR_HINT);
 		HUD_AIR = a("HUD.Air", HUD_AIR);
 		TRACTOR_MODE = a("Tractor.Mode", TRACTOR_MODE);
 		TRACTOR_FARM = a("Tractor.Farm", TRACTOR_FARM);

@@ -75,6 +75,11 @@ public class AbstractTractor extends AbstractCar {
 	}
 
 	@Override
+	protected boolean hasGearbox() {
+		return false;
+	}
+
+	@Override
 	public void loadSettings(@NotNull ConfigurationSection c) {
 		width = Math.max(1, c.getInt("tractor.width", width));
 		reach = c.getDouble("tractor.reach", reach);

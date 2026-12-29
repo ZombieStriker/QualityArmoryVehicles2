@@ -16,6 +16,9 @@ public enum VehicleAction {
     SPECIAL,
     UP,
     DOWN,
+    /** Manual gears, see AbstractVehicle#hasManualGears() */
+    GEAR_UP,
+    GEAR_DOWN,
     EXIT,
     NONE;
 
@@ -23,7 +26,7 @@ public enum VehicleAction {
      * @return true if it is done once when the key is pressed, even if it is held
      */
     public boolean isSingle() {
-        return this == EXIT;
+        return this == EXIT || this == GEAR_UP || this == GEAR_DOWN;
     }
 
     /**

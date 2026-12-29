@@ -13,9 +13,12 @@ import me.zombie_striker.qav.hitbox.VehicleFrame;
 import me.zombie_striker.qav.hitbox.VehicleHitbox;
 import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.hooks.model.Animation;
+import me.zombie_striker.qav.input.Controls;
+import me.zombie_striker.qav.input.VehicleAction;
 import me.zombie_striker.qav.menu.OverviewMenu;
 import me.zombie_striker.qav.menu.TuningMenu;
 import me.zombie_striker.qav.perms.PermissionHandler;
+import me.zombie_striker.qav.physics.Driving;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.ui.DrivingHud;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
@@ -292,6 +295,22 @@ public class QAVListener implements Listener {
         }
 
         handleInteraction(e.getPlayer(), getHand(e), ve, getClickedPoint(e, ve));
+    }
+
+    /**
+     * Changes the manual gears with the wheel of the mouse.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onScroll(PlayerItemHeldEvent e) {
+        if (e.getPlayer().getVehicle() == null) return;
+        VehicleEntity ve = QualityArmoryVehicles.getVehicleEntityByEntity(e.getPlayer().getVehicle());
+        if (ve == null || !e.getPlayer().equals(ve.getDriver()) || !ve.getType().hasManualGears()) return;
+        // The file of the vehicle has chosen other keys
+        if (Controls.isUsed(ve.getType(), VehicleAction.GEAR_UP) || Controls.isUsed(ve.getType(), VehicleAction.GEAR_DOWN)) return;
+
+        int steps = Controls.getWheelSteps(e);
+        // More than that is an item chosen with the numbers of the keyboard
+        if (Math.abs(steps) <= 2) Driving.shift(ve, steps);
     }
 
     /**
