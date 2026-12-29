@@ -13,6 +13,7 @@ import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.input.VehicleInput;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ExposeDebug;
+import me.zombie_striker.qav.util.HeadPoseUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.util.VehicleUtils;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
@@ -397,6 +398,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 		if (driverseat == null) {
 			this.spawn();
 		} else {
+			// The entities found may have been saved before the last turn
+			if (!modelParts.isEmpty()) HeadPoseUtil.setHeadPoseUsingReflection(this);
 			spawnAttachments();
 		}
 	}
@@ -509,6 +512,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 			this.driverseat = model;
 		}
 
+		// The model only turns with its head pose. Must be set before the attachments, they copy it.
+		HeadPoseUtil.setHeadPoseUsingReflection(this);
 		spawnAttachments();
 
 		ModelEngineHook.createModel(this);
