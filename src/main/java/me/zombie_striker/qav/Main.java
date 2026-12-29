@@ -147,6 +147,8 @@ public class Main extends JavaPlugin {
 	public static StationManager stations;
 	public static double stationRange = 8;
 	public static int stationFuelPrice = 2;
+	/** True if the nozzle of the fuel pumps has to be attached to the vehicles */
+	public static boolean stationFuelNozzle = true;
 	public static int stationRepairPrice = 10;
 	public static int stationFuelCost = 5000;
 	public static int stationMechanicCost = 7500;
@@ -563,6 +565,7 @@ public class Main extends JavaPlugin {
 		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
 		stationRange = ((Number) a("stations.range", stationRange)).doubleValue();
 		stationFuelPrice = ((Number) a("stations.fuel.price", stationFuelPrice)).intValue();
+		stationFuelNozzle = (boolean) a("stations.fuel.nozzle", stationFuelNozzle);
 		stationFuelCost = ((Number) a("stations.fuel.cost", stationFuelCost)).intValue();
 		stationRepairPrice = ((Number) a("stations.mechanic.price", stationRepairPrice)).intValue();
 		stationMechanicCost = ((Number) a("stations.mechanic.cost", stationMechanicCost)).intValue();

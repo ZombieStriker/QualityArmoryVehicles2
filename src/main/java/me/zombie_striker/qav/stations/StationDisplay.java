@@ -14,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
  * The model and the sign of a station. Only loaded on 1.19.4+.
  */
 final class StationDisplay {
-	private static final String TAG = "qav_station";
+	static final String TAG = "qav_station";
 	private ItemDisplay model;
 	private TextDisplay text;
 

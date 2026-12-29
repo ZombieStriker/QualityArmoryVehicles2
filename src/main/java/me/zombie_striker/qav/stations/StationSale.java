@@ -30,6 +30,7 @@ public final class StationSale {
 	private int paid = 0;
 	private int ticks = 0;
 	private volatile boolean cancelled = false;
+	private volatile boolean stopped = false;
 
 	private StationSale(StationManager manager, Station station, Player player, VehicleEntity vehicle, int target, int price) {
 		this.manager = manager;
@@ -52,7 +53,10 @@ public final class StationSale {
 			try {
 				running = sale.tick(location);
 			} finally {
-				if (!running) station.setSale(null);
+				if (!running) {
+					station.setSale(null);
+					manager.returnNozzle(station);
+				}
 			}
 			return running;
 		});
@@ -62,8 +66,20 @@ public final class StationSale {
 		cancelled = true;
 	}
 
+	/**
+	 * Ends the sale before its target, the player keeps what has been delivered.
+	 */
+	void stop() {
+		stopped = true;
+	}
+
+	@NotNull Player getPlayer() {
+		return player;
+	}
+
 	private boolean tick(Location location) {
 		if (cancelled) return finish(location, MessagesConfig.STATION_STOPPED);
+		if (stopped) return finish(location, MessagesConfig.STATION_NOZZLE_RETURNED);
 		if (!player.isOnline() || vehicle.isInvalid() || !SchedulerUtil.isOwned(vehicle.getDriverSeat())) return false;
 		if (!StationManager.isInRange(location, vehicle.getDriverSeat().getLocation()) || Math.abs(vehicle.getSpeed()) > 0.05)
 			return finish(location, MessagesConfig.STATION_MOVED);

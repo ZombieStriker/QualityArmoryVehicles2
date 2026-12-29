@@ -5,6 +5,7 @@ import me.zombie_striker.qav.config.VehicleLoader;
 import me.zombie_striker.qav.hooks.ProtectionHandler;
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.menu.StationMenu;
+import me.zombie_striker.qav.menu.StationOwnerMenu;
 import me.zombie_striker.qav.MessagesConfig;
 import me.zombie_striker.qav.qamini.EconHandler;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
@@ -28,11 +29,13 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.GameMode;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,6 +49,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * The fuel pumps and the mechanics placed on the server.
@@ -55,12 +59,17 @@ public final class StationManager implements Listener {
 	public static final String PERM_BUY = "qualityarmoryvehicles.station.buy";
 	public static final String PERM_ADMIN = "qualityarmoryvehicles.station.admin";
 	private static final long UPDATE_TICKS = 40;
+	/** A single click on a vehicle can fire several events */
+	private static final long CLICK_COOLDOWN_NANOS = 250_000_000L;
 
 	private final Main plugin;
 	private final File file;
 	private final Map<String, Station> stations = new ConcurrentHashMap<>();
 	/** StationDisplay, not referenced by its type because it does not exist before 1.19.4 */
 	private final Map<Station, Object> displays = new ConcurrentHashMap<>();
+	/** The nozzles that are not in their pump */
+	private final Map<Station, FuelNozzle> nozzles = new ConcurrentHashMap<>();
+	private final Map<UUID, Long> lastClicks = new ConcurrentHashMap<>();
 	private volatile boolean dirty = false;
 
 	public StationManager(@NotNull Main plugin) {
@@ -92,6 +101,7 @@ public final class StationManager implements Listener {
 	public void disable() {
 		if (dirty) save();
 		if (SchedulerUtil.isFolia()) return; // The displays are not saved
+		new ArrayList<>(nozzles.keySet()).forEach(this::returnNozzle);
 		for (Object display : displays.values()) ((StationDisplay) display).remove();
 		displays.clear();
 	}
@@ -179,6 +189,7 @@ public final class StationManager implements Listener {
 		if (!stations.remove(station.getKey(), station)) return;
 
 		if (station.getSale() != null) station.getSale().cancel();
+		returnNozzle(station);
 		int earnings = station.withdraw();
 		if (earnings > 0 && EconHandler.isVault() && station.getOwner() != null)
 			EconHandler.econ.depositPlayer(Bukkit.getOfflinePlayer(station.getOwner()), earnings);
@@ -270,6 +281,12 @@ public final class StationManager implements Listener {
 		List<VehicleEntity> list = new ArrayList<>();
 		Location location = station.getLocation();
 		if (location == null) return list;
+		if (needsNozzle(station)) {
+			FuelNozzle nozzle = nozzles.get(station);
+			if (nozzle != null && nozzle.getPlayer().equals(player) && nozzle.getVehicle() != null && FuelNozzle.isParked(location, nozzle.getVehicle()))
+				list.add(nozzle.getVehicle());
+			return list;
+		}
 		for (VehicleEntity ve : new ArrayList<>(Main.vehicles)) {
 			if (ve == null || ve.isInvalid() || !SchedulerUtil.isOwned(ve.getDriverSeat())) continue;
 			if (isInRange(location, ve.getDriverSeat().getLocation())) list.add(ve);
@@ -277,6 +294,110 @@ public final class StationManager implements Listener {
 		list.sort(Comparator.<VehicleEntity>comparingInt(ve -> player.equals(ve.getDriver()) ? 0 : player.getUniqueId().equals(ve.getOwner()) ? 1 : 2)
 				.thenComparingDouble(ve -> ve.getDriverSeat().getLocation().distanceSquared(location)));
 		return list;
+	}
+
+	/**
+	 * @return true if a station only works with the vehicle its nozzle is attached to
+	 */
+	public static boolean needsNozzle(@NotNull Station station) {
+		return Main.stationFuelNozzle && station.getType() == StationType.FUEL;
+	}
+
+	/**
+	 * @return true if the player can start filling a vehicle
+	 */
+	public boolean isConnected(@NotNull Station station, @NotNull Player player, @NotNull VehicleEntity vehicle) {
+		return !needsNozzle(station) || getVehicles(station, player).contains(vehicle);
+	}
+
+	/**
+	 * Takes the nozzle of a pump, or puts it back.
+	 */
+	private void usePump(Player player, Station station) {
+		StationSale sale = station.getSale();
+		FuelNozzle nozzle = nozzles.get(station);
+		if (sale != null ? !sale.getPlayer().equals(player) : nozzle != null && !nozzle.getPlayer().equals(player)) {
+			player.sendMessage(Main.prefix + MessagesConfig.STATION_BUSY);
+			return;
+		}
+		if (sale != null) {
+			sale.stop();
+			return;
+		}
+		if (nozzle != null) {
+			returnNozzle(station);
+			return;
+		}
+
+		if (station.getStock() <= 0) {
+			if (station.canManage(player)) new StationOwnerMenu(player, this, station).open();
+			else player.sendMessage(Main.prefix + MessagesConfig.STATION_EMPTY);
+			return;
+		}
+		if (player.getVehicle() != null) {
+			player.sendMessage(Main.prefix + MessagesConfig.STATION_NOZZLE_EXIT);
+			return;
+		}
+		Location location = station.getLocation();
+		if (location == null) return;
+		Station other = getHeld(player);
+		if (other != null) returnNozzle(other);
+		nozzle = new FuelNozzle(this, station, player, location);
+		if (nozzles.putIfAbsent(station, nozzle) != null) return;
+		nozzle.start();
+		player.sendMessage(Main.prefix + MessagesConfig.STATION_NOZZLE_TAKEN);
+	}
+
+	void returnNozzle(@NotNull Station station) {
+		FuelNozzle nozzle = nozzles.remove(station);
+		if (nozzle != null) nozzle.remove();
+	}
+
+	/**
+	 * @return the pump of the nozzle used by a player that is not filling a vehicle yet
+	 */
+	private @Nullable Station getHeld(Player player) {
+		for (Map.Entry<Station, FuelNozzle> entry : nozzles.entrySet()) {
+			if (entry.getValue().getPlayer().equals(player) && entry.getKey().getSale() == null) return entry.getKey();
+		}
+		return null;
+	}
+
+	/**
+	 * Attaches the nozzle held by a player to the vehicle they clicked.
+	 *
+	 * @param clicked the clicked point in the local space of the vehicle, null if unknown
+	 * @return true if the click has been used
+	 */
+	public boolean handleVehicleClick(@NotNull Player player, @NotNull VehicleEntity vehicle, @Nullable Vector clicked) {
+		if (nozzles.isEmpty()) return false;
+		Station station = getHeld(player);
+		if (station == null) return false;
+		FuelNozzle nozzle = nozzles.get(station);
+		Location location = station.getLocation();
+		if (nozzle == null || location == null) return false;
+
+		long now = System.nanoTime();
+		Long last = lastClicks.put(player.getUniqueId(), now);
+		if (last != null && now - last < CLICK_COOLDOWN_NANOS) return true;
+
+		if (vehicle != nozzle.getVehicle()) {
+			String problem = !vehicle.getType().enableFuel() ? MessagesConfig.STATION_NO_TANK
+					: !FuelNozzle.isParked(location, vehicle) ? MessagesConfig.STATION_TOO_FAR
+					: station.getType().getNeeded(vehicle) <= 0 ? MessagesConfig.STATION_TANK_FULL : null;
+			if (problem != null) {
+				player.sendMessage(Main.prefix + problem);
+				return true;
+			}
+			nozzle.attach(vehicle, clicked);
+		}
+		new StationMenu(player, this, station).open();
+		return true;
+	}
+
+	@EventHandler
+	public void onQuit(PlayerQuitEvent e) {
+		lastClicks.remove(e.getPlayer().getUniqueId());
 	}
 
 	@EventHandler(priority = EventPriority.LOW)
@@ -292,7 +413,9 @@ public final class StationManager implements Listener {
 				player.sendMessage(Main.prefix + MessagesConfig.COMMANDMESSAGES_NO_PERM);
 				return;
 			}
-			new StationMenu(player, this, station).open();
+			if (player.isSneaking() && station.canManage(player)) new StationOwnerMenu(player, this, station).open();
+			else if (needsNozzle(station)) usePump(player, station);
+			else new StationMenu(player, this, station).open();
 			return;
 		}
 

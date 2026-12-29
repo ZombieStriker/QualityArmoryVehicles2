@@ -45,7 +45,8 @@ public class StationMenu extends Menu {
             }));
         }
         if (vehicles.isEmpty()) {
-            this.setItem(13, new GuiItem(MenuIcon.CROSS.item(player, MessagesConfig.STATION_NO_VEHICLE)));
+            this.setItem(13, new GuiItem(MenuIcon.CROSS.item(player,
+                    StationManager.needsNozzle(station) ? MessagesConfig.STATION_NOT_ATTACHED : MessagesConfig.STATION_NO_VEHICLE)));
             return;
         }
 
@@ -85,6 +86,12 @@ public class StationMenu extends Menu {
     private void buy(VehicleEntity ve, int units, int price) {
         if (!manager.exists(station)) {
             player.sendMessage(Main.prefix + MessagesConfig.STATION_STOPPED);
+            deny();
+            this.close(player);
+            return;
+        }
+        if (!manager.isBusy(station) && !manager.isConnected(station, player, ve)) {
+            player.sendMessage(Main.prefix + " " + MessagesConfig.STATION_NOT_ATTACHED);
             deny();
             this.close(player);
             return;
