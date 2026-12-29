@@ -109,7 +109,8 @@ public class PaintMenu extends Menu {
     }
 
     private void apply(int price) {
-        if (ve.isInvalid()) {
+        // Someone else may have become the owner while the menu was open
+        if (ve.isInvalid() || !overview.canPaint()) {
             this.close(player);
             return;
         }

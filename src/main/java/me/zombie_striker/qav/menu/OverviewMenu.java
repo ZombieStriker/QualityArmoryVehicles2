@@ -91,13 +91,13 @@ public class OverviewMenu extends Menu {
                 new TuningMenu(player, this, ve).open();
             }));
         }
-        if (Main.enablePaint && isOwner() && VehiclePaint.isPaintable(ve.getType()) && player.hasPermission(PermissionHandler.PERM_PAINT)) {
+        if (canPaint()) {
             this.setItem(30, new GuiItem(MenuIcon.PAINT.item(player, MessagesConfig.ICON_PAINT, MessagesConfig.ICONLORE_PAINT), e -> {
                 click();
                 new PaintMenu(player, this, ve).open();
             }));
         }
-        if (Main.enablePlates && isOwner() && player.hasPermission(PermissionHandler.PERM_PLATE)) {
+        if (canChangePlate()) {
             String plate = ve.getProperties().getPlate();
             this.setItem(32, new GuiItem(MenuIcon.PLATE.item(player, MessagesConfig.ICON_PLATE,
                     ChatColor.WHITE + (plate == null ? "-" : plate), MessagesConfig.ICONLORE_PLATE), e -> askPlate()));
@@ -203,10 +203,19 @@ public class OverviewMenu extends Menu {
                 && (ve.getOwner() == null || ve.getOwner().equals(player.getUniqueId()));
     }
 
+    boolean canPaint() {
+        return Main.enablePaint && isOwner() && VehiclePaint.isPaintable(ve.getType()) && player.hasPermission(PermissionHandler.PERM_PAINT);
+    }
+
+    private boolean canChangePlate() {
+        return Main.enablePlates && isOwner() && player.hasPermission(PermissionHandler.PERM_PLATE);
+    }
+
     private void askPlate() {
         ChatPrompt.ask(player, MessagesConfig.PLATE_CHAT, answer -> {
             String plate = ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', answer)).toUpperCase();
-            if (ve.isInvalid()) return;
+            // Someone else may have become the owner in the meantime
+            if (ve.isInvalid() || !canChangePlate()) return;
             if (!plate.matches("[A-Z0-9 -]{1," + MAX_PLATE + "}")) {
                 player.sendMessage(Main.prefix + MessagesConfig.PLATE_INVALID.replace("%max%", String.valueOf(MAX_PLATE)));
                 return;
