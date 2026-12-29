@@ -1,55 +1,20 @@
 2.7
   Changelog:
-    - Added the Tunnel Drill, with its own model and a spinning bit. It bores a tunnel at a speed that depends on the blocks,
-      stores them in the trunk, and digs ramps when the driver looks up or down (see the "drill" section of its file)
-    - Added the "drill" attachment type
-    - Every vehicle now has its own ID, health, fuel, trunk, whitelist and distance, kept in the garage and in its item
-    - Vehicles are saved in a SQLite database by default, or in MySQL or YAML (see "storage" in the config). The old files are imported automatically
-    - Added "garageKeepsTrunk": disable it to give the items to the player when the vehicle returns to the garage
-    - The garage lists the spawned vehicles too, and you can own more vehicles of the same type
-    - Added upgrades for the engine, armor, fuel tank, tires and trunk of every vehicle (see "upgrades" in the config). They are only for the mechanics:
-      give them "qualityarmoryvehicles.tuning". Sneak and right click tunes any vehicle, also the ones of the other players
-    - Added driving physics: acceleration with gears, brakes, grip and speed of the ground, slopes, crashes against walls and drifting with the handbrake [Space]. Long drifts give a boost (see "driving" in the config)
-    - Added the driving HUD: speedometer, gear, fuel, health and warning lights. The players without the resource pack see it as a text
-    - Added "/qav getresourcepack", which gives the link of the resource pack
-    - The vehicles are drawn with display entities on 1.19.4+: they turn, lean and climb smoothly ("interface.smoothModels")
-    - The third person camera stays outside of the big vehicles (1.21.6+), and the vehicles climb blocks without jumping (1.21+)
-    - The license plates are shown on the vehicles, with their own letters in the 1.21.4+ resource pack ("plates" in the vehicle files)
-    - Fixed the vehicle files edited by hand going back to the default values when an update adds new options
-    - Fixed the vehicles losing their direction after a restart, and driving through blocks placed or removed in the last 5 minutes
-    - API: use VehicleEntity#getDriver() and setDriver(Entity) instead of the passenger of the driver seat
-    - Added the paint shop: any color, a second color with 7 liveries, and license plates. Paint requires 1.21.4+ (see "paint" in the config)
-    - Redesigned the menus: with the 1.21.4+ resource pack they have their own background and icons. Disable "interface.useResourcePack" if your players don't use it
-    - The shop shows the statistics of the vehicles, and the engine is refilled as soon as a fuel item fits ("fuelCapacity" in the vehicle files)
-    - "enable_FuelCarsWhenSpawnedFromGarage" is now disabled by default, because the vehicles keep their fuel
-    - Vehicles taken from the garage keep their health instead of being repaired for free
-    - Spawned vehicles are saved while the server is running ("autoSaveSeconds"), so a crash no longer deletes them
-    - Fixed vehicles that stopped working after their chunk was unloaded, and the armor stands left behind by crashes
-    - Drills need a driver and fuel, respect protection plugins, and no longer break containers, bedrock or the blocks in "drills.blacklistedBlocks"
-    - Fixed vehicles colliding with blocks that were already broken
-    - Fixed errors with vehicles that have no owner
-    - Fixed the gunners hitting their own vehicle instead of firing
-    - Added the Tractor, with rolling wheels and an implement: press [F] to plow, farm or lift it. It harvests every ripe crop, plants it again
-      and sows the seeds of its trunk on a five blocks wide row (see the "tractor" section of its file)
-    - Added the "implement" attachment type
-    - Added fuel pumps and mechanics: fuel is sold by the litre and repairs by the percentage of health. Place them with "/qav station create",
-      or let the players buy their own with "/qav station buy": owners choose the price, add the stock and withdraw the earnings (see "stations" in the config)
-    - The fuel pumps have a nozzle: right click the pump to take it, then the vehicle to attach it and choose the fuel. The hose is shown on 1.19.4+.
-      Owners sneak and right click to manage their station. Disable "stations.fuel.nozzle" to fill the vehicles parked nearby without it
-    - Added the Submarine: it dives where the driver looks, [Space] uses the ballast tanks, and the crew breathes its oxygen until it runs out.
-      [Left Click] launches a guided torpedo with the TNT in the trunk (see the "submarine" section of its file). Old versions make the players leave a vehicle under the water
-    - Added the Hovercraft, it glides and drifts over the ground and the water (see the "hovercraft" section of its file)
-    - Added the "rotor" attachment type and the "TORPEDO" input
-    - Added configurable controls: the "InputManager.keys" section of the vehicle files accepts all of the keys (FORWARD, BACKWARD, LEFT, RIGHT, SPACE, SHIFT, LMB, RMB, F)
-      with an input or one of ACCELERATE, BRAKE, STEER_LEFT, STEER_RIGHT, SPECIAL, UP, DOWN, GEAR_UP, GEAR_DOWN, EXIT, NONE
-    - Added manual gears: R, N and five gears changed with the mouse wheel, each one with its own speed and strength. [S] only brakes, and the dial
-      shows the engine with the gears above it and an arrow when it is time to change. They are disabled by default: enable them for every car with
-      "driving.manualGears" in the config, or for one vehicle with "manualGears" in its file or in the vehicle editor. The wheel can be replaced
-      with the GEAR_UP and GEAR_DOWN keys
-    - Added races ("/qav race"): checkpoints, laps, starting grid, countdown, live position and split times, best times, entry fees and prizes.
-      Create one with "/qav race create", "/qav race start" and "/qav race checkpoint", the last checkpoint is the finish line (see the "races" section of the config)
-    - Added the vehicle editor ("/qav editor"): moves the seats, the hitboxes and the attachments with the mouse wheel and shows the changes on the vehicle,
-      and changes the speed, the health, the fuel... The old files are kept in the "backups" folder
+    - Added the Tunnel Drill, Tractor, Submarine and Hovercraft
+    - Added driving physics with gears, drifting and a driving HUD
+    - Added optional manual gears and configurable controls
+    - Added vehicle upgrades, paint shop and license plates
+    - Added fuel pumps and mechanics, which can be owned by players
+    - Added races (/qav race)
+    - Added the in-game vehicle editor (/qav editor)
+    - Redesigned the menus
+    - Smoother vehicle models on 1.19.4+
+    - Every vehicle now keeps its own health, fuel, trunk and whitelist, even in the garage
+    - Added SQLite (default) and MySQL storage, old files are imported automatically
+    - "enable_FuelCarsWhenSpawnedFromGarage" is now disabled by default
+    - Fixed vehicles breaking after chunk unloads, restarts and crashes
+    - Fixed vehicle files edited by hand being reset by updates
+    - API: use VehicleEntity#getDriver() and setDriver(Entity) instead of the driver seat's passenger
 
 2.6
   Changelog:
