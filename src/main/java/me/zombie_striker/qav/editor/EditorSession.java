@@ -16,6 +16,7 @@ import me.zombie_striker.qav.VehicleEntity;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -76,7 +77,7 @@ public final class EditorSession {
 		this.type = vehicle.getType();
 		this.heldSlot = player.getInventory().getHeldItemSlot();
 		this.file = file;
-		this.config = YamlConfiguration.loadConfiguration(file);
+		this.config = load();
 		this.originalGears = type.getManualGears();
 		this.generatedHitbox = type.getHitbox().isGenerated();
 		this.originalAttachments = new ArrayList<>(type.getAttachments());
@@ -96,6 +97,12 @@ public final class EditorSession {
 		originalStats.putAll(stats);
 		if (!elements.isEmpty()) selected = elements.get(0);
 		if (!XReflection.supports(1, 19, 4)) HitboxVisualizer.toggle(player);
+	}
+
+	private YamlConfiguration load() {
+		YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+		VehicleLoader.convertLegacyAttachments(config, type.getName());
+		return config;
 	}
 
 	private static EditorElement copy(EditorElement element) {
@@ -347,8 +354,7 @@ public final class EditorSession {
 		elements.addAll(originalElements);
 		type.getAttachments().clear();
 		type.getAttachments().addAll(originalAttachments);
-		YamlConfiguration original = YamlConfiguration.loadConfiguration(file);
-		config.set("attachments", original.get("attachments"));
+		config.set("attachments", load().get("attachments"));
 		for (EditorElement.Kind kind : EditorElement.Kind.values()) if (kind != EditorElement.Kind.BOX) apply(kind);
 		if (generatedHitbox) type.setHitbox(null);
 		else apply(EditorElement.Kind.BOX);
@@ -362,10 +368,17 @@ public final class EditorSession {
 	}
 
 	/**
-	 * Writes the vehicle file, the old one is kept in the backups folder.
+	 * Writes the changes to the vehicle file, the old one is kept in the backups folder. The file is read again to keep what
+	 * has been changed by hand in the meantime.
 	 */
 	void save() throws IOException {
 		if (!isChanged()) return;
+		YamlConfiguration config = new YamlConfiguration();
+		try {
+			config.load(file);
+		} catch (InvalidConfigurationException e) {
+			throw new IOException(e);
+		}
 		if (driverChanged) for (EditorElement element : get(EditorElement.Kind.DRIVER)) config.set("driverseat.Offset", element.getPosition());
 		if (seatsChanged) {
 			List<Vector> seats = new ArrayList<>();
@@ -386,8 +399,10 @@ public final class EditorSession {
 			}
 			config.set("hitbox", boxes.isEmpty() ? null : boxes);
 		}
-		if (attachmentsChanged)
+		if (attachmentsChanged) {
+			config.set("attachments", this.config.get("attachments"));
 			for (EditorElement element : get(EditorElement.Kind.ATTACHMENT)) config.set("attachments." + element.getKey() + ".position", element.getPosition());
+		}
 		if (statsChanged) {
 			if (!Objects.equals(type.getManualGears(), originalGears)) config.set("manualGears", type.getManualGears());
 			for (Map.Entry<EditorStat, Double> stat : stats.entrySet())

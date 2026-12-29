@@ -426,7 +426,7 @@ public class Main extends JavaPlugin {
 		}
 
 		if (editor != null) {
-			editor.disable();
+			editor.closeAll();
 			editor = null;
 		}
 

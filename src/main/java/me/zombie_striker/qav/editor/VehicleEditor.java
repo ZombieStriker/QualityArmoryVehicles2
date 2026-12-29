@@ -62,7 +62,10 @@ public final class VehicleEditor implements Listener {
 		}, PERIOD, PERIOD);
 	}
 
-	public void disable() {
+	/**
+	 * Saves and closes every session.
+	 */
+	public void closeAll() {
 		for (EditorSession session : sessions.values()) close(session, true);
 	}
 
