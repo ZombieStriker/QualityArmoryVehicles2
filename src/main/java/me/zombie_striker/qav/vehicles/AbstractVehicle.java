@@ -32,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 public abstract class AbstractVehicle {
+	/** The files of the old versions can have any acceleration, it must be more than what a vehicle loses in a tick */
+	private static final double MIN_THROTTLE = 0.016;
 	protected static final double pitchIncrement = Math.PI / 60;
 	protected static final double maxAngle = Math.PI / 4;
 
@@ -404,7 +406,7 @@ public abstract class AbstractVehicle {
 		ve.getDriving().press(forward ? DrivingState.Key.FORWARD : DrivingState.Key.BACKWARD);
 		double speed = ve.getSpeed();
 		// Brakes faster than it accelerates
-		double step = acceleration * (forward == speed >= 0 ? 0.4 : 0.8);
+		double step = Math.max(MIN_THROTTLE, acceleration * (forward == speed >= 0 ? 0.4 : 0.8));
 		double next = forward ? Math.min(speed + step, Math.max(speed, ve.getMaxSpeed())) : Math.max(speed - step, min);
 		VehicleChangeSpeedEvent event = new VehicleChangeSpeedEvent(ve, speed, next);
 		Bukkit.getPluginManager().callEvent(event);

@@ -3,12 +3,16 @@ package me.zombie_striker.qav.nms;
 import com.cryptomorin.xseries.reflection.XReflection;
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
+import me.zombie_striker.qav.render.ModelDisplays;
 import me.zombie_striker.qav.util.SchedulerUtil;
+import me.zombie_striker.qav.VehicleEntity;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public final class NMSUtil {
@@ -86,33 +90,49 @@ public final class NMSUtil {
         }
     }
 
-    @SuppressWarnings("deprecation")
     private static void fallbackTeleport(Entity entity, Location to) {
         Main.DEBUG("Falling back to legacy teleport.");
-        final Entity rider = entity.getPassenger();
+        List<Entity> riders = new ArrayList<>();
+        for (Entity passenger : VehicleEntity.getPassengers(entity)) {
+            if (!ModelDisplays.isDisplay(passenger)) riders.add(passenger);
+            // They can't be used from another region: new ones are spawned next to the vehicle
+            else if (SchedulerUtil.isFolia()) passenger.remove();
+        }
         entity.eject();
 
         if (SchedulerUtil.isFolia()) {
-            CompletableFuture<Boolean> riderTeleport = rider != null
-                    ? SchedulerUtil.scheduler().teleportAsync(rider, to)
-                    : CompletableFuture.completedFuture(true);
-            CompletableFuture<Boolean> entityTeleport = SchedulerUtil.scheduler().teleportAsync(entity, to);
+            List<CompletableFuture<Boolean>> teleports = new ArrayList<>();
+            for (Entity rider : riders) teleports.add(SchedulerUtil.scheduler().teleportAsync(rider, to));
+            teleports.add(SchedulerUtil.scheduler().teleportAsync(entity, to));
+            if (riders.isEmpty()) return;
 
-            if (rider != null) {
-                CompletableFuture.allOf(riderTeleport, entityTeleport).whenComplete((ignored, error) ->
-                        SchedulerUtil.scheduler().runAtEntityLater(entity, () -> {
-                            if (rider.isValid() && SchedulerUtil.isOwned(rider))
-                                entity.setPassenger(rider);
-                        }, 2L));
-            }
+            CompletableFuture.allOf(teleports.toArray(new CompletableFuture[0])).whenComplete((ignored, error) ->
+                    SchedulerUtil.scheduler().runAtEntityLater(entity, () -> {
+                        for (Entity rider : riders) {
+                            if (rider.isValid() && SchedulerUtil.isOwned(rider)) mount(entity, rider);
+                        }
+                    }, 2L));
             return;
         }
 
-        if (rider != null) rider.teleport(to);
+        for (Entity rider : riders) rider.teleport(to);
         entity.teleport(to);
+        if (riders.isEmpty()) return;
 
-        if (rider != null) {
-            Bukkit.getScheduler().runTaskLater(QualityArmoryVehicles.getPlugin(), () -> entity.setPassenger(rider), 2L);
+        Bukkit.getScheduler().runTaskLater(QualityArmoryVehicles.getPlugin(), () -> {
+            for (Entity rider : riders) mount(entity, rider);
+        }, 2L);
+    }
+
+    /**
+     * Adds a passenger without removing the other ones, like the displays of the model.
+     */
+    @SuppressWarnings("deprecation")
+    private static void mount(Entity entity, Entity rider) {
+        try {
+            entity.addPassenger(rider);
+        } catch (Error e) { // Before 1.11
+            entity.setPassenger(rider);
         }
     }
 }

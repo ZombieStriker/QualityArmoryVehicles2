@@ -717,8 +717,11 @@ public class VehicleEntity implements ConfigurationSerializable {
 		}
 	}
 
+	/**
+	 * @return everything on an entity, also the displays of the model
+	 */
 	@SuppressWarnings("deprecation")
-	private static List<Entity> getPassengers(@NotNull Entity seat) {
+	public static @NotNull List<Entity> getPassengers(@NotNull Entity seat) {
 		try {
 			return seat.getPassengers();
 		} catch (Error e) { // Before 1.11
