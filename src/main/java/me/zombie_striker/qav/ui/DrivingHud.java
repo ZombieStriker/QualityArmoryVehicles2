@@ -5,6 +5,7 @@ import me.zombie_striker.qav.MessagesConfig;
 import me.zombie_striker.qav.physics.DrivingState;
 import me.zombie_striker.qav.VehicleEntity;
 import me.zombie_striker.qav.vehicles.AbstractCar;
+import me.zombie_striker.qav.vehicles.AbstractSubmarine;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -27,6 +28,7 @@ public final class DrivingHud {
 	private static final int BAR_FRAMES = 25, BAR_WIDTH = 71, BAR_X = -200;
 	private static final int[] FUEL = {0xE85F, 0xE87A, 0xE895};
 	private static final int[] HEALTH = {0xE8B0, 0xE8CB, 0xE8E6};
+	private static final int[] AIR = {0xE901, 0xE91C, 0xE937};
 	private static final int LIGHTS = 0xE952;
 	private static final int NEUTRAL = 10, REVERSE = 11, DRIVE = 12, PARKED = 13;
 	private static final int DRIFT_LIGHT = 0, BRAKE_LIGHT = 1, ENGINE_LIGHT = 2, FUEL_LIGHT = 3, BOOST_LIGHT = 4;
@@ -104,6 +106,7 @@ public final class DrivingHud {
 		if (fuel >= 0) line.at(BAR_X, FUEL[row++] + frame(fuel), BAR_WIDTH);
 		double health = getHealth(ve);
 		line.at(BAR_X, HEALTH[row++] + frame(health), BAR_WIDTH);
+		if (ve.getType() instanceof AbstractSubmarine) line.at(BAR_X, AIR[row] + frame(state.getAir()), BAR_WIDTH);
 
 		boolean blink = ticks / 8 % 2 == 0;
 		List<Integer> lights = new ArrayList<>();
@@ -130,10 +133,12 @@ public final class DrivingHud {
 
 	private static String write(VehicleEntity ve, Player player) {
 		double fuel = getFuel(ve, player);
+		String air = ve.getType() instanceof AbstractSubmarine
+				? MessagesConfig.HUD_AIR.replace("%air%", Math.round(ve.getDriving().getAir() * 100) + "%") : "";
 		return ChatColor.translateAlternateColorCodes('&', MessagesConfig.MESSAGE_ACTIOBAR_MOVE
 				.replace("%type%", ve.getType().getDisplayname())
 				.replace("%fuel%", fuel < 0 ? "\u221e" : Math.round(fuel * 100) + "%")
 				.replace("%health%", Math.round(getHealth(ve) * 100) + "%")
-				.replace("%speed%", String.valueOf(getSpeed(ve))));
+				.replace("%speed%", String.valueOf(getSpeed(ve))) + air);
 	}
 }

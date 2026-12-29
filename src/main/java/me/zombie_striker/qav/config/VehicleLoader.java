@@ -127,6 +127,12 @@ public class VehicleLoader {
 			case TRACTOR:
 				vehicle = new AbstractTractor(name,id);
 				break;
+			case SUBMARINE:
+				vehicle = new AbstractSubmarine(name,id);
+				break;
+			case HOVERCRAFT:
+				vehicle = new AbstractHovercraft(name,id);
+				break;
 			case CARRIAGE:
 				vehicle = new AbstractCarriage(name,id);
 				break;

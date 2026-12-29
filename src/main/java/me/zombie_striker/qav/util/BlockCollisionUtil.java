@@ -105,6 +105,26 @@ public class BlockCollisionUtil {
         return new Location(location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
     }
 
+    /**
+     * @return true if the block is water, or a plant that only grows in it
+     */
+    public static boolean isWater(Location location) {
+        Material material = getMaterial(location);
+        if (material == null) return false;
+        switch (material.name()) {
+            case "WATER":
+            case "STATIONARY_WATER":
+            case "BUBBLE_COLUMN":
+            case "KELP":
+            case "KELP_PLANT":
+            case "SEAGRASS":
+            case "TALL_SEAGRASS":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static boolean isSolid(Location loc) {
         return isSolid(getMaterial(loc));
     }

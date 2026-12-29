@@ -11,6 +11,8 @@ public enum VehicleTypes {
 	DRILL("Drill"),
 	TRACTOR("Tractor"),
 	CARRIAGE("Carriage"),
+	SUBMARINE("Submarine"),
+	HOVERCRAFT("Hovercraft"),
 	INVALID("Invalid");
 
 	private String name;
