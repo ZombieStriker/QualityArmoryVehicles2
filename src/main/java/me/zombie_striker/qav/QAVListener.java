@@ -97,6 +97,10 @@ public class QAVListener implements Listener {
      * @param localPoint the clicked point in the vehicle's local space, used to choose the seat. Nullable
      */
     private void handleInteraction(Player player, EquipmentSlot hand, VehicleEntity ve, @Nullable Vector localPoint) {
+        if (Main.stations != null && Main.stations.handleVehicleClick(player, ve, localPoint)) {
+            return;
+        }
+
         ItemStack item = player.getInventory().getItemInMainHand();
 
         if (player.hasPermission("qualityarmoryvehicles.repair") && Main.repairItem.isItem(item)) {
@@ -320,6 +324,10 @@ public class QAVListener implements Listener {
         }
 
         e.setCancelled(true);
+        if (Main.stations != null && e.getPlayer().getVehicle() == null
+                && Main.stations.handleVehicleClick(e.getPlayer(), ve, getClickedPoint(e, ve))) {
+            return;
+        }
         if (tryHitch(e.getPlayer(), e.getHand(), ve)) {
             return;
         }

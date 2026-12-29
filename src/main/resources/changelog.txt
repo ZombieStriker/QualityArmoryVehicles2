@@ -34,6 +34,8 @@
     - Added the "implement" attachment type
     - Added fuel pumps and mechanics: fuel is sold by the litre and repairs by the percentage of health. Place them with "/qav station create",
       or let the players buy their own with "/qav station buy": owners choose the price, add the stock and withdraw the earnings (see "stations" in the config)
+    - The fuel pumps have a nozzle: right click the pump to take it, then the vehicle to attach it and choose the fuel. The hose is shown on 1.19.4+.
+      Owners sneak and right click to manage their station. Disable "stations.fuel.nozzle" to fill the vehicles parked nearby without it
     - Added the Submarine: it dives where the driver looks, [Space] uses the ballast tanks, and the crew breathes its oxygen until it runs out.
       [Left Click] launches a guided torpedo with the TNT in the trunk (see the "submarine" section of its file). Old versions make the players leave a vehicle under the water
     - Added the Hovercraft, it glides and drifts over the ground and the water (see the "hovercraft" section of its file)

@@ -76,6 +76,13 @@ public class MessagesConfig {
 	public static String STATION_BUY = "&6Buy %amount%";
 	public static String STATION_NOT_NEEDED = "&aNothing to do";
 	public static String STATION_NO_VEHICLE = "&cPark a vehicle next to the station";
+	public static String STATION_NOT_ATTACHED = "&cAttach the nozzle to a vehicle first";
+	public static String STATION_NOZZLE_TAKEN = " &7Right click a vehicle to attach the nozzle, or the pump to put it back.";
+	public static String STATION_NOZZLE_RETURNED = " &7The nozzle is back in the pump.";
+	public static String STATION_NOZZLE_EXIT = " &cGet out of the vehicle to take the nozzle.";
+	public static String STATION_NO_TANK = " &cThis vehicle does not need fuel.";
+	public static String STATION_TANK_FULL = " &aThe tank is already full.";
+	public static String STATION_TOO_FAR = " &cThe hose does not reach it. Park the vehicle closer to the pump.";
 	public static String STATION_DONE = " &aDone!";
 	public static String STATION_STOPPED = " &cThe station has been removed.";
 	public static String STATION_MOVED = " &cThe vehicle left the station.";
@@ -95,7 +102,7 @@ public class MessagesConfig {
 	public static String STATION_REMOVE_CONFIRM = "&cClick again to remove it, the stock is lost";
 	public static String STATION_PROTECTED = " &cYou can not do this here.";
 	public static String STATION_NO_SPACE = " &cThere is not enough space, a station is two blocks high.";
-	public static String STATION_PLACED = " &aYour station is ready. Right click it to add the stock and choose the price.";
+	public static String STATION_PLACED = " &aYour station is ready. Sneak and right click it to add the stock and choose the price.";
 	public static String STATION_LOOK = " &cLook at a station.";
 	public static String STATION_NOT_FOR_SALE = " &cStations are not for sale.";
 	public static String STATION_BOUGHT = " &aYou bought a %station% for $%price%.";
@@ -390,6 +397,13 @@ public class MessagesConfig {
 		STATION_BUY = a("Station.Buy", STATION_BUY);
 		STATION_NOT_NEEDED = a("Station.NotNeeded", STATION_NOT_NEEDED);
 		STATION_NO_VEHICLE = a("Station.NoVehicle", STATION_NO_VEHICLE);
+		STATION_NOT_ATTACHED = a("Station.NotAttached", STATION_NOT_ATTACHED);
+		STATION_NOZZLE_TAKEN = a("Station.NozzleTaken", STATION_NOZZLE_TAKEN);
+		STATION_NOZZLE_RETURNED = a("Station.NozzleReturned", STATION_NOZZLE_RETURNED);
+		STATION_NOZZLE_EXIT = a("Station.NozzleExit", STATION_NOZZLE_EXIT);
+		STATION_NO_TANK = a("Station.NoTank", STATION_NO_TANK);
+		STATION_TANK_FULL = a("Station.TankFull", STATION_TANK_FULL);
+		STATION_TOO_FAR = a("Station.TooFar", STATION_TOO_FAR);
 		STATION_DONE = a("Station.Done", STATION_DONE);
 		STATION_STOPPED = a("Station.Stopped", STATION_STOPPED);
 		STATION_MOVED = a("Station.Moved", STATION_MOVED);
