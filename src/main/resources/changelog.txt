@@ -43,7 +43,6 @@
     - Added configurable controls: the "InputManager.keys" section of the vehicle files accepts all of the keys (FORWARD, BACKWARD, LEFT, RIGHT, SPACE, SHIFT, LMB, RMB, F)
       with an input or one of ACCELERATE, BRAKE, STEER_LEFT, STEER_RIGHT, SPECIAL, UP, DOWN, EXIT, NONE
 
-
 2.6
   Changelog:
     - Added Horse-drawn carriages with manual hitching
