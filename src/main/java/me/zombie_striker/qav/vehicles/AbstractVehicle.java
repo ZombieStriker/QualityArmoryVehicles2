@@ -68,6 +68,7 @@ public abstract class AbstractVehicle {
 	private boolean playSoundsDriving;
 	private float soundVolume = 1;
 	private int trunksize;
+	private int fuelCapacity = 24000;
 	private boolean enableFuels = false;
 	private double frontOffset = 0;
 	private double backOffset = 0;
@@ -394,6 +395,17 @@ public abstract class AbstractVehicle {
 		this.playSoundsDriving = playDrivingSounds;
 	}
 
+	/**
+	 * @return the ticks this vehicle can move with a full engine
+	 */
+	public int getFuelCapacity() {
+		return fuelCapacity;
+	}
+
+	public void setFuelCapacity(int fuelCapacity) {
+		this.fuelCapacity = Math.max(1, fuelCapacity);
+	}
+
 	public int getTrunkSize() {
 		return trunksize;
 	}
@@ -462,7 +474,7 @@ public abstract class AbstractVehicle {
 			if(planeFlying){
 				if(vehicleEntity.getDirectionYheight() < -0.15) {
 					double newSpeed = vehicleEntity.getSpeed() + 0.01;
-					vehicleEntity.setSpeed(Math.min(newSpeed, vehicleEntity.getType().getMaxSpeed() * 2));
+					vehicleEntity.setSpeed(Math.min(newSpeed, vehicleEntity.getMaxSpeed() * 2));
 				} else if(vehicleEntity.getDirectionYheight() > 0.15) {
 					vehicleEntity.setSpeed(vehicleEntity.getSpeed() - 0.02);
 				} else {

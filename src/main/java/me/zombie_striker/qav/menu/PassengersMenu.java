@@ -2,13 +2,13 @@ package me.zombie_striker.qav.menu;
 
 import dev.triumphteam.gui.components.GuiAction;
 import dev.triumphteam.gui.guis.GuiItem;
-import me.zombie_striker.qav.ItemFact;
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.MessagesConfig;
 import me.zombie_striker.qav.VehicleEntity;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.perms.PermissionHandler;
-import org.bukkit.Material;
+import me.zombie_striker.qav.ui.Glyphs;
+import me.zombie_striker.qav.ui.MenuIcon;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -19,7 +19,7 @@ public class PassengersMenu extends Menu {
     private final VehicleEntity ve;
 
     public PassengersMenu(@NotNull Player player, VehicleEntity vehicle) {
-        super(3, MessagesConfig.MENU_PASSAGER_SEATS_TITLE.replace("%cartype%", vehicle.getType().getDisplayname()), player);
+        super(4, MessagesConfig.MENU_PASSAGER_SEATS_TITLE.replace("%cartype%", vehicle.getType().getDisplayname()), player, Glyphs.Background.LIST_SMALL);
         this.ve = vehicle;
     }
 
@@ -31,7 +31,7 @@ public class PassengersMenu extends Menu {
         GuiAction<InventoryClickEvent> action = event -> {
             Main.DEBUG("Clicked setaspassager");
             if (event.getCurrentItem() != null && ve != null) {
-                if (event.getCurrentItem().getType() == Material.BRICK_STAIRS) {
+                if (event.getSlot() == 0) {
                     if (ve.isTrackAutomatic()) {
                         QualityArmoryVehicles.addPlayerToCar(ve, (Player) event.getWhoClicked(), false);
                         Main.DEBUG("Added player to passager seat (track automatic).");
@@ -74,10 +74,10 @@ public class PassengersMenu extends Menu {
         if (ve.getDriverSeat().getPassenger() != null) {
             Entity driver = ve.getDriverSeat().getPassenger();
             name = MessagesConfig.ICON_PASSAGERS_FULL.replace("%name%", driver != null ? driver.getName() : "ERROR");
-            is = ItemFact.a(Material.BARRIER, name, MessagesConfig.ICONLORE_PASSAGERS_DRIVERSEAT);
+            is = MenuIcon.CROSS.item(player, name, MessagesConfig.ICONLORE_PASSAGERS_DRIVERSEAT);
         } else {
             name = MessagesConfig.ICON_PASSAGERS_EMPTY;
-            is = ItemFact.a(Material.BRICK_STAIRS, name, MessagesConfig.ICONLORE_PASSAGERS_DRIVERSEAT);
+            is = MenuIcon.SEATS.item(player, name, MessagesConfig.ICONLORE_PASSAGERS_DRIVERSEAT);
         }
         //overview.setItem(0, is);
         this.setItem(0, new GuiItem(is, action));
@@ -91,10 +91,10 @@ public class PassengersMenu extends Menu {
             if (full) {
                 Entity e = seat.getPassenger();
                 name = MessagesConfig.ICON_PASSAGERS_FULL.replace("%name%", e != null ? e.getName() : "ERROR");
-                is = ItemFact.a(Material.BARRIER, name);
+                is = MenuIcon.CROSS.item(player, name);
             } else {
                 name = MessagesConfig.ICON_PASSAGERS_EMPTY;
-                is = ItemFact.a(Material.COBBLESTONE_STAIRS, name);
+                is = MenuIcon.SEATS.item(player, name);
             }
             is.setAmount(i + 1);
             this.addItem(new GuiItem(is, action));

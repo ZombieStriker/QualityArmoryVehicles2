@@ -1,6 +1,8 @@
 package me.zombie_striker.qav;
 
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
+import me.zombie_striker.qav.upgrades.Livery;
+import me.zombie_striker.qav.upgrades.Upgrade;
 import me.zombie_striker.qav.util.HotbarMessager;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import org.bukkit.ChatColor;
@@ -10,6 +12,8 @@ import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.EnumMap;
+import java.util.Map;
 
 public class MessagesConfig {
 
@@ -43,6 +47,46 @@ public class MessagesConfig {
 	public static String ICONLORE_LIST_FUEL = "&fFuel In tank: ";
 	public static String ICONLORE_TRUNK_CONTAINS = "&fContains:";
 	public static String ICONLORE_HEALTH_FORMAT = "&c%health% &7/ &c%maxhealth%";
+	public static String MENU_TUNING_TITLE = "&6%cartype%:&f Tuning";
+	public static String MENU_PAINT_TITLE = "&6%cartype%:&f Paint shop";
+	public static String MENU_TRUNK_TITLE = "%cartype%: Trunk";
+	public static String MENU_BACK = "&7Back";
+	public static String ICON_TUNING = "&bTuning";
+	public static String ICONLORE_TUNING = "&7Upgrade the parts of this vehicle";
+	public static String ICON_PAINT = "&dPaint shop";
+	public static String ICONLORE_PAINT = "&7Change the color and the livery";
+	public static String ICON_PLATE = "&eLicense plate";
+	public static String ICONLORE_PLATE = "&7Click to change it";
+	public static String ICONLORE_PICKUP_GARAGE = "&7It returns to your garage with everything inside";
+	public static String PLATE_CHAT = "&e Write the new license plate in the chat";
+	public static String PLATE_INVALID = "&c Use up to %max% letters, numbers, spaces and dashes";
+	public static String PROMPT_CANCEL = "&7 Write \"cancel\" to stop";
+	public static String UPGRADE_UNAVAILABLE = "&8Not available on this vehicle";
+	public static String UPGRADE_BONUS = "&a%bonus% &7every level";
+	public static String UPGRADE_LEVEL = "&7Level &f%level%&7/&f%max%";
+	public static String UPGRADE_INSTALLED = "&aInstalled";
+	public static String UPGRADE_MAX = "&aFully upgraded";
+	public static String UPGRADE_BUY = "&6Upgrade: %upgrade%";
+	public static String PAINT_PREVIEW = "&7This is how it will look";
+	public static String PAINT_COLOR = "&fMain color";
+	public static String PAINT_ACCENT = "&fLivery color";
+	public static String PAINT_SELECT = "&7Click to choose it";
+	public static String PAINT_RESET = "&cOriginal look";
+	public static String PAINT_CUSTOM = "&eAny color";
+	public static String PAINT_CUSTOM_LORE = "&7Write a color code in the chat";
+	public static String PAINT_CUSTOM_CHAT = "&e Write a color in the chat, like #FF8800";
+	public static String PAINT_CUSTOM_INVALID = "&c That is not a color. Example: #FF8800";
+	public static String PAINT_SWITCH = "&7Click to switch between main and livery color";
+	public static String PAINT_APPLY = "&aPaint the vehicle";
+	public static String STAT_SPEED = "&7Speed ";
+	public static String STAT_HEALTH = "&7Health ";
+	public static String STAT_HANDLING = "&7Handling ";
+	public static String STAT_TRUNK = "&7Trunk ";
+	public static String STAT_SEATS = "&7Seats: ";
+	public static String STAT_DISTANCE = "&7Travelled: ";
+	public static final Map<Upgrade, String> UPGRADE_NAMES = new EnumMap<>(Upgrade.class);
+	public static final Map<Upgrade, String> UPGRADE_LORE = new EnumMap<>(Upgrade.class);
+	public static final Map<Livery, String> LIVERY_NAMES = new EnumMap<>(Livery.class);
 	public static String ICONLORE_COST = "&7Cost: ";
 	public static String ICONLORE_GARAGE_CALLBACK = "&aIn the world &7- Click to call it back";
 	public static String ICONLORE_currentowner = "&7Current owner: &6&n%owner%";
@@ -275,6 +319,52 @@ public class MessagesConfig {
 				a("Icon.PASSAGER.DRIVERSEAT.Lore_Format", ICONLORE_PASSAGERS_DRIVERSEAT));
 		ICONLORE_COST = (
 				a("Icon.Shop.Cost", ICONLORE_COST));
+		MENU_TUNING_TITLE = a("Menu.Tuning", MENU_TUNING_TITLE);
+		MENU_PAINT_TITLE = a("Menu.Paint", MENU_PAINT_TITLE);
+		MENU_TRUNK_TITLE = a("Menu.Trunk", MENU_TRUNK_TITLE);
+		MENU_BACK = a("Menu.Back", MENU_BACK);
+		ICON_TUNING = a("Icon.Tuning", ICON_TUNING);
+		ICONLORE_TUNING = a("Icon.Lore.Tuning", ICONLORE_TUNING);
+		ICON_PAINT = a("Icon.Paint", ICON_PAINT);
+		ICONLORE_PAINT = a("Icon.Lore.Paint", ICONLORE_PAINT);
+		ICON_PLATE = a("Icon.Plate", ICON_PLATE);
+		ICONLORE_PLATE = a("Icon.Lore.Plate", ICONLORE_PLATE);
+		ICONLORE_PICKUP_GARAGE = a("Icon.Lore.PickupGarage", ICONLORE_PICKUP_GARAGE);
+		PLATE_CHAT = a("Chat.Plate", PLATE_CHAT);
+		PLATE_INVALID = a("Chat.PlateInvalid", PLATE_INVALID);
+		PROMPT_CANCEL = a("Chat.Cancel", PROMPT_CANCEL);
+		UPGRADE_UNAVAILABLE = a("Upgrades.Unavailable", UPGRADE_UNAVAILABLE);
+		UPGRADE_BONUS = a("Upgrades.Bonus", UPGRADE_BONUS);
+		UPGRADE_LEVEL = a("Upgrades.Level", UPGRADE_LEVEL);
+		UPGRADE_INSTALLED = a("Upgrades.Installed", UPGRADE_INSTALLED);
+		UPGRADE_MAX = a("Upgrades.Max", UPGRADE_MAX);
+		UPGRADE_BUY = a("Upgrades.Buy", UPGRADE_BUY);
+		PAINT_PREVIEW = a("Paint.Preview", PAINT_PREVIEW);
+		PAINT_COLOR = a("Paint.Color", PAINT_COLOR);
+		PAINT_ACCENT = a("Paint.Accent", PAINT_ACCENT);
+		PAINT_SELECT = a("Paint.Select", PAINT_SELECT);
+		PAINT_RESET = a("Paint.Reset", PAINT_RESET);
+		PAINT_CUSTOM = a("Paint.Custom", PAINT_CUSTOM);
+		PAINT_CUSTOM_LORE = a("Paint.CustomLore", PAINT_CUSTOM_LORE);
+		PAINT_CUSTOM_CHAT = a("Paint.CustomChat", PAINT_CUSTOM_CHAT);
+		PAINT_CUSTOM_INVALID = a("Paint.CustomInvalid", PAINT_CUSTOM_INVALID);
+		PAINT_SWITCH = a("Paint.Switch", PAINT_SWITCH);
+		PAINT_APPLY = a("Paint.Apply", PAINT_APPLY);
+		STAT_SPEED = a("Stats.Speed", STAT_SPEED);
+		STAT_HEALTH = a("Stats.Health", STAT_HEALTH);
+		STAT_HANDLING = a("Stats.Handling", STAT_HANDLING);
+		STAT_TRUNK = a("Stats.Trunk", STAT_TRUNK);
+		STAT_SEATS = a("Stats.Seats", STAT_SEATS);
+		STAT_DISTANCE = a("Stats.Distance", STAT_DISTANCE);
+		String[][] upgrades = {{"Engine", "&7More speed and acceleration"}, {"Armor", "&7More health"}, {"Fuel tank", "&7Drives longer without refueling"},
+				{"Tires", "&7Better steering and grip"}, {"Trunk", "&7More space"}};
+		for (Upgrade upgrade : Upgrade.values()) {
+			UPGRADE_NAMES.put(upgrade, a("Upgrades." + upgrade.getKey() + ".Name", "&b" + upgrades[upgrade.ordinal()][0]));
+			UPGRADE_LORE.put(upgrade, a("Upgrades." + upgrade.getKey() + ".Lore", upgrades[upgrade.ordinal()][1]));
+		}
+		String[] liveries = {"Solid", "Racing stripes", "Camouflage", "Carbon fiber", "Flames", "Checkered", "Two-tone", "Splash"};
+		for (Livery livery : Livery.values())
+			LIVERY_NAMES.put(livery, a("Paint.Liveries." + livery.name().toLowerCase(), liveries[livery.ordinal()]));
 		ICONLORE_GARAGE_CALLBACK = a("Icon.Lore.GarageCallback", ICONLORE_GARAGE_CALLBACK);
 		NEXT_PAGE =
 				a("Icon.Next", NEXT_PAGE);

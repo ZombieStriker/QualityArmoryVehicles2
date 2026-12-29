@@ -11,6 +11,8 @@ import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.input.VehicleInput;
+import me.zombie_striker.qav.upgrades.Upgrade;
+import me.zombie_striker.qav.upgrades.VehiclePaint;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ExposeDebug;
 import me.zombie_striker.qav.util.HeadPoseUtil;
@@ -95,10 +97,6 @@ public class VehicleEntity implements ConfigurationSerializable {
 		// The same vehicle can't be spawned twice, e.g. with an item cloned in creative
 		if (Main.vehicles.stream().noneMatch(ve -> ve.vehicleUUID.equals(vehicle.getId())))
 			vehicleUUID = vehicle.getId();
-		// A destroyed vehicle can't be stored: older versions may have saved it without health
-		if (vehicle.getHealth() > 0)
-			health = Math.min(vehicle.getHealth(), vehicleType.getMaxHealth());
-
 		Map<String, Object> data = vehicle.getData();
 		if (data.get("whitelist") instanceof List) {
 			for (Object entry : (List<?>) data.get("whitelist")) {
@@ -107,6 +105,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 			}
 		}
 		loadState(data);
+		// A destroyed vehicle can't be stored: older versions may have saved it without health
+		health = vehicle.getHealth() > 0 ? Math.min(vehicle.getHealth(), getMaxHealth()) : getMaxHealth();
 	}
 
 	/**
@@ -151,6 +151,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 	 */
 	@SuppressWarnings("unchecked")
 	private void loadState(@NotNull Map<String, Object> data) {
+		// Read first: the size of the trunk depends on the upgrades
+		properties = new VehicleProperties(data.get("properties") instanceof Map ? (Map<?, ?>) data.get("properties") : null);
 		if (data.get("fuel") instanceof Number) fuel = ((Number) data.get("fuel")).intValue();
 		if (data.get("fuels") instanceof List)
 			setContents(getFuels(), (List<ItemStack>) data.get("fuels"));
@@ -158,11 +160,10 @@ public class VehicleEntity implements ConfigurationSerializable {
 			List<ItemStack> items = (List<ItemStack>) data.get("inventory");
 			// The trunk may have been bigger when it was saved
 			if (items.size() > getTrunk().getSize())
-				inventory = Bukkit.createInventory(null, Math.min(54, (items.size() + 8) / 9 * 9));
+				inventory = createTrunk(Math.min(54, (items.size() + 8) / 9 * 9));
 			setContents(getTrunk(), items);
 		}
 		allowsPassagers = (boolean) data.getOrDefault("allowsPassagers", false);
-		properties = new VehicleProperties(data.get("properties") instanceof Map ? (Map<?, ?>) data.get("properties") : null);
 	}
 
 	private static void setContents(@NotNull Inventory inventory, @NotNull List<ItemStack> items) {
@@ -494,7 +495,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 		ArmorStand model = (ArmorStand) loc.getWorld().spawnEntity(loc, EntityType.ARMOR_STAND);
 		modelParts.add(model);
 
-		model.setHelmet(getType().getModel());
+		model.setHelmet(createModelItem());
 
 		if (getType().getModelType() == ModelSize.BABY_ARMORSTAND_HEAD) {
 			model.setSmall(true);
@@ -721,9 +722,81 @@ public class VehicleEntity implements ConfigurationSerializable {
 		this.speed = speed;
 	}
 
+	private Inventory createTrunk(int size) {
+		return Bukkit.createInventory(null, size, MessagesConfig.MENU_TRUNK_TITLE.replace("%cartype%", String.valueOf(vehicleType.getDisplayname())));
+	}
+
+	/**
+	 * @return the maximum speed in blocks every tick, with the upgrades
+	 */
+	public double getMaxSpeed() {
+		return vehicleType.getMaxSpeed() * Upgrade.ENGINE.getMultiplier(properties);
+	}
+
+	/**
+	 * @return the maximum health, with the upgrades
+	 */
+	public double getMaxHealth() {
+		return Upgrade.getMaxHealth(vehicleType, properties);
+	}
+
+	/**
+	 * @return the fuel that fits in the engine, with the upgrades
+	 */
+	public int getFuelCapacity() {
+		return (int) (vehicleType.getFuelCapacity() * Upgrade.TANK.getMultiplier(properties));
+	}
+
+	/**
+	 * @return the radians turned every tick, with the upgrades
+	 */
+	public double getTurnRate() {
+		return vehicleType.getRotationDelta() * Upgrade.TIRES.getMultiplier(properties);
+	}
+
+	public void setUpgrade(@NotNull Upgrade upgrade, int level) {
+		double health = this.health / getMaxHealth();
+		properties.setLevel(upgrade, level);
+		if (upgrade == Upgrade.ARMOR) {
+			// Damaged vehicles are not repaired
+			this.health = getMaxHealth() * health;
+		} else if (upgrade == Upgrade.TRUNK && inventory != null) {
+			Inventory old = inventory;
+			int size = Upgrade.getTrunkSize(vehicleType, properties);
+			if (size > old.getSize()) {
+				for (HumanEntity viewer : new ArrayList<>(old.getViewers())) viewer.closeInventory();
+				inventory = createTrunk(size);
+				setContents(inventory, Arrays.asList(old.getContents()));
+				old.clear();
+			}
+		}
+		updateSnapshot();
+		Main.markVehiclesDirty();
+	}
+
+	/**
+	 * @return the item of the model, with the paint of this vehicle
+	 */
+	public ItemStack createModelItem() {
+		ItemStack model = vehicleType.getModel();
+		if (model == null || !properties.isPainted()) return model;
+		model = model.clone();
+		VehiclePaint.apply(model, vehicleType, properties);
+		return model;
+	}
+
+	/**
+	 * Shows the changes made to the paint and the plate.
+	 */
+	public void updateModel() {
+		if (!modelParts.isEmpty()) getModelEntity().setHelmet(createModelItem());
+		updateSnapshot();
+		Main.markVehiclesDirty();
+	}
+
 	public Inventory getTrunk() {
 		if (this.inventory == null) {
-			this.inventory = Bukkit.createInventory(null, getType().getTrunkSize());
+			this.inventory = createTrunk(Upgrade.getTrunkSize(vehicleType, properties));
 		}
 		return inventory;
 	}

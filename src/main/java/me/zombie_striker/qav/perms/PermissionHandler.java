@@ -26,6 +26,10 @@ public class PermissionHandler {
 
 	public static final String PERM_PICKUP = "qualityarmoryvehicles.pickupvehicle";
 
+	public static final String PERM_TUNING = "qualityarmoryvehicles.tuning";
+	public static final String PERM_PAINT = "qualityarmoryvehicles.paint";
+	public static final String PERM_PLATE = "qualityarmoryvehicles.plate";
+
 	public static final String PERM_HITCH = "qualityarmoryvehicles.hitch";
 
 	public static final String PERM_GIVE = "qualityarmoryvehicles.give";

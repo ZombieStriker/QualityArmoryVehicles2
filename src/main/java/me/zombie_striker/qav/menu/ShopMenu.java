@@ -10,22 +10,27 @@ import me.zombie_striker.qav.fuel.FuelItemStack;
 import me.zombie_striker.qav.fuel.RepairItemStack;
 import me.zombie_striker.qav.perms.PermissionHandler;
 import me.zombie_striker.qav.qamini.EconHandler;
+import me.zombie_striker.qav.ui.Glyphs;
+import me.zombie_striker.qav.ui.VehicleStats;
+import me.zombie_striker.qav.VehicleProperties;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
 
 public class ShopMenu extends Menu {
     private static final Map<UUID,Long> LAST_SHOP = new ConcurrentHashMap<>();
 
     public ShopMenu(@NotNull Player player) {
-        super(4, MessagesConfig.MENU_SHOP_TITLE, player);
+        super(6, MessagesConfig.MENU_SHOP_TITLE, player, Glyphs.Background.LIST);
     }
 
     @Override
@@ -81,8 +86,10 @@ public class ShopMenu extends Menu {
         for (AbstractVehicle ab : Main.vehicleTypes) {
             if (ab.isAllowedInShop()) {
                 if (!Main.enable_RequirePermToBuyVehicle || PermissionHandler.canDrive(player, ab)) {
-                    this.addItem(new GuiItem(ItemFact.a(ab.getMaterial(), ab.getItemData(), true, ab.getDisplayname(),
-                            MessagesConfig.ICONLORE_COST + ab.getCost()), (e) -> {
+                    List<String> lore = new ArrayList<>(VehicleStats.describe(ab, new VehicleProperties()));
+                    lore.add("");
+                    lore.add(MessagesConfig.ICONLORE_COST + ab.getCost());
+                    this.addItem(new GuiItem(ItemFact.a(ab.getMaterial(), ab.getItemData(), true, ab.getDisplayname(), lore.toArray(new String[0])), (e) -> {
                         if (!canShop(e.getWhoClicked())) return;
 
                         if (Main.enableVehicleLimiter) {
@@ -109,6 +116,7 @@ public class ShopMenu extends Menu {
                             } else {
                                 e.getWhoClicked().getInventory().addItem(item);
                             }
+                            success();
                             Main.DEBUG("Finished paying for vehicle");
                             LAST_SHOP.put(e.getWhoClicked().getUniqueId(), System.currentTimeMillis());
                         } else {

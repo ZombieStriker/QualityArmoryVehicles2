@@ -39,6 +39,9 @@ import me.zombie_striker.qav.tracks.assign.TrainAssignListener;
 import me.zombie_striker.qav.tracks.editor.TrackEditorController;
 import me.zombie_striker.qav.tracks.editor.TrackEditorListener;
 import me.zombie_striker.qav.tracks.runtime.TrackRuntimeController;
+import me.zombie_striker.qav.ui.ChatPrompt;
+import me.zombie_striker.qav.ui.Glyphs;
+import me.zombie_striker.qav.upgrades.Upgrade;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.util.ForksUtil;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
@@ -122,6 +125,12 @@ public class Main extends JavaPlugin {
 	private static File vehicledatayml;
 	private static VehicleRepository vehicleStorage;
 	public static boolean garageKeepTrunk = true;
+	public static boolean packInterface = true;
+	public static boolean enableUpgrades = true;
+	public static boolean enablePaint = true;
+	public static boolean enablePlates = true;
+	public static int paintPrice = 500;
+	public static int liveryPrice = 1500;
 	private static int autoSaveInterval = 60;
 	public static double drillMaxHardness = 50;
 	public static Set<String> drillBlacklist = new HashSet<>();
@@ -302,6 +311,7 @@ public class Main extends JavaPlugin {
 			return;
 		}
 		Bukkit.getPluginManager().registerEvents(vehicleStorage, this);
+		Bukkit.getPluginManager().registerEvents(new ChatPrompt(), this);
 
 		int loaded = 0;
 		for (VehicleEntity ve : vehicleStorage.loadSpawned()) {
@@ -523,6 +533,13 @@ public class Main extends JavaPlugin {
 		enableTrunks = (boolean) a("enable_VehiclesHaveTrunks", enableTrunks);
 		drillMaxHardness = ((Number) a("drills.maxHardness", drillMaxHardness)).doubleValue();
 		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
+		packInterface = (boolean) a("interface.useResourcePack", packInterface);
+		enableUpgrades = (boolean) a("upgrades.enabled", enableUpgrades);
+		Upgrade.loadAll();
+		enablePaint = (boolean) a("paint.enabled", enablePaint);
+		paintPrice = ((Number) a("paint.price", paintPrice)).intValue();
+		liveryPrice = ((Number) a("paint.liveryPrice", liveryPrice)).intValue();
+		enablePlates = (boolean) a("paint.enablePlates", enablePlates);
 		garageKeepTrunk = (boolean) a("garageKeepsTrunk", garageKeepTrunk);
 		autoSaveInterval = ((Number) a("autoSaveSeconds", autoSaveInterval)).intValue();
 		a("blockAccelerationReduction.BLOCK_NAME", 1.0);

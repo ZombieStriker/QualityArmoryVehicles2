@@ -219,7 +219,7 @@ public class TrackRuntimeController {
             return;
         }
 
-        double desired = Math.min(0.35, ve.getType().getMaxSpeed());
+        double desired = Math.min(0.35, ve.getMaxSpeed());
         ve.setSpeed(desired);
 
         if (rt.arrivalCooldownTicks > 0) {
