@@ -29,6 +29,11 @@
     - Fixed vehicles colliding with blocks that were already broken
     - Fixed errors with vehicles that have no owner
     - Fixed the gunners hitting their own vehicle instead of firing
+    - Added the Tractor, with rolling wheels and an implement: press [F] to plow, farm or lift it. It harvests every ripe crop, plants it again
+      and sows the seeds of its trunk on a five blocks wide row (see the "tractor" section of its file)
+    - Added the "implement" attachment type
+    - Added fuel pumps and mechanics: fuel is sold by the litre and repairs by the percentage of health. Place them with "/qav station create",
+      or let the players buy their own with "/qav station buy": owners choose the price, add the stock and withdraw the earnings (see "stations" in the config)
 
 
 2.6

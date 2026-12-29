@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import java.util.HashMap;
 
 public class FInputManager implements Listener {
+	public static String TRACTOR_TOOL = "TRACTOR_TOOL";
 	public static String CAR_HONK = "HONK";
 	public static String POLICE_SIREN = ("SIREN");
 	public static String MININUKE_BOMBER = ("MININUKE_BOMBER");
@@ -49,6 +50,9 @@ public class FInputManager implements Listener {
 
 	@EventHandler
 	public void onClick(PlayerInteractEvent event) {
+		// The stations can be used while driving
+		if (Main.stations != null && event.getClickedBlock() != null && Main.stations.getStation(event.getClickedBlock()) != null) return;
+
 		boolean handled = false;
 		if (event.getAction().equals(Action.LEFT_CLICK_AIR) || event.getAction().equals(Action.LEFT_CLICK_BLOCK)) {
 			handled = handle(event.getPlayer(), VehicleInput.LMB, FInput.ClickType.LEFT);

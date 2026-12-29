@@ -19,6 +19,7 @@ public final class DefaultVehicles {
 	}
 
 	public static void register() {
+		registerTractor();
 		VehicleYML.registerVehicle(VehicleTypes.DRILL, "drill", 41).setDisplayname("Tunnel Drill").setMaterial(Material.RABBIT_HIDE)
 				.setCenter(new Vector(0, 0, 0)).setFrontVectorOffset(2.5).setBackVectorOffset(3.7)
 				.setPassagerLocations()
@@ -33,6 +34,47 @@ public final class DefaultVehicles {
 				.setAttachment("bit", drillBit())
 				.setLore("&7Hold [W] to bore a tunnel", "&7Look up or down to dig a ramp", "&7The blocks go to the trunk")
 				.save();
+	}
+
+	private static void registerTractor() {
+		VehicleYML.registerVehicle(VehicleTypes.TRACTOR, "tractor", 43).setDisplayname("Tractor").setMaterial(Material.RABBIT_HIDE)
+				.setCenter(new Vector(0, 0, 0)).setFrontVectorOffset(3.6).setBackVectorOffset(1.6)
+				.setPassagerLocations()
+				.setModelSize(ModelSize.ADULT_ARMORSTAND_HEAD)
+				.setStopMeleeDamage(true).setStaticTurning(false).setRequireFuel(true).setTrunkSize(54)
+				.setWidth(1.4).setHeight(4).setMaxHealth(250).setCost(12000)
+				.setMaxForwardSpeed(0.4).setMaxBackupSpeed(0.2).setTurnSpeed(Math.PI / 80)
+				.setKeyInputManagerLMB(FInputManager.CAR_HONK)
+				.set("InputManager.keys.F", FInputManager.TRACTOR_TOOL)
+				.set("hitbox", Collections.singletonList(box(5, 2.8, 4, 1)))
+				.set("tractor.width", 5).set("tractor.reach", 2.5).set("tractor.requireSeeds", true)
+				.setAttachment("rear_right", wheel(44, -0.16, 1.09, 1.0, 0))
+				.setAttachment("rear_left", wheel(44, -0.16, -1.09, 1.0, 0))
+				.setAttachment("front_right", wheel(45, 2.66, 0.86, 0.594, 30))
+				.setAttachment("front_left", wheel(45, 2.66, -0.86, 0.594, 30))
+				.setAttachment("implement", part("implement", "Implement", 46, new Vector(-2.35, 0, 0)))
+				.setLore("&7Press [F] to plow, farm or lift the implement", "&7It plants the seeds in the trunk", "&7and harvests the ripe crops")
+				.save();
+	}
+
+	/**
+	 * A wheel centered on the head of an adult armor stand.
+	 */
+	private static Map<String, Object> wheel(int id, double x, double z, double radius, double steerAngle) {
+		Map<String, Object> values = part("wheel", "Wheel", id, new Vector(x, radius - 1.6885, z));
+		values.put("radius", radius);
+		if (steerAngle != 0) values.put("steerAngle", steerAngle);
+		return values;
+	}
+
+	private static Map<String, Object> part(String type, String name, int id, Vector position) {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("type", type);
+		values.put("name", name);
+		values.put("material", Material.RABBIT_HIDE.name());
+		values.put("id", id);
+		values.put("position", position);
+		return values;
 	}
 
 	private static Map<String, Object> drillBit() {
