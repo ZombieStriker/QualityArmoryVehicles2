@@ -81,6 +81,14 @@ public class AbstractDrill extends AbstractCar {
         return work != null && work.target != null;
     }
 
+    /**
+     * The hull goes where the bit has already been
+     */
+    @Override
+    protected boolean hasHull() {
+        return false;
+    }
+
     @Override
     public void onRemove(@NotNull VehicleEntity ve) {
         Work work = WORK.remove(ve.getVehicleUUID());
@@ -106,7 +114,7 @@ public class AbstractDrill extends AbstractCar {
         if (work == null) return;
 
         // The drill only works while a player is driving it, with the permissions of that player
-        Entity passenger = ve.getDriverSeat().getPassenger();
+        Entity passenger = ve.getDriver();
         if (!(passenger instanceof Player) || !isDrilling(ve) || !hasFuel(ve)) {
             work.stop();
             return;

@@ -1,6 +1,7 @@
 package me.zombie_striker.qav.util;
 
 import com.cryptomorin.xseries.particles.XParticle;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.Location;
@@ -12,6 +13,8 @@ import org.jetbrains.annotations.NotNull;
  * Particles and sounds that are skipped on the versions that don't support them.
  */
 public final class EffectUtil {
+
+	private static boolean entitySounds = true;
 
 	private EffectUtil() {
 	}
@@ -53,6 +56,21 @@ public final class EffectUtil {
 			location.getWorld().playSound(location, key, (float) volume, (float) pitch);
 		} catch (Exception | Error ignored) {
 		}
+	}
+
+	/**
+	 * Plays a sound that follows the entity on the versions that support it.
+	 */
+	public static void sound(@NotNull Entity entity, @NotNull String key, double volume, double pitch) {
+		if (entitySounds) {
+			try {
+				entity.getWorld().playSound(entity, key, (float) volume, (float) pitch);
+				return;
+			} catch (Exception | Error e) { // Before 1.19.3
+				entitySounds = false;
+			}
+		}
+		sound(entity.getLocation(), key, volume, pitch);
 	}
 
 	public static void sound(@NotNull Player player, @NotNull String key, double volume, double pitch) {

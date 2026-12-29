@@ -4,6 +4,8 @@ import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.VehicleEntity;
 import me.zombie_striker.qav.api.events.VehicleChangeSpeedEvent;
 import me.zombie_striker.qav.api.events.VehicleTurnEvent;
+import me.zombie_striker.qav.physics.Driving;
+import me.zombie_striker.qav.physics.DrivingState;
 import me.zombie_striker.qav.util.HeadPoseUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -23,6 +25,10 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleTurnLeft(VehicleEntity ve, Player player) {
+		if (usesPhysics()) {
+			turn(ve, true);
+			return;
+		}
 		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() + ve.getTurnRate());
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
@@ -33,6 +39,10 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleTurnRight(VehicleEntity ve, Player player) {
+		if (usesPhysics()) {
+			turn(ve, false);
+			return;
+		}
 		VehicleTurnEvent e = new VehicleTurnEvent(ve,ve.getAngleRotation(), ve.getAngleRotation() - ve.getTurnRate());
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
@@ -43,6 +53,10 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleSpeedIncrease(VehicleEntity ve, Player player) {
+		if (usesPhysics()) {
+			if (handleFuel(ve, player)) ve.getDriving().press(DrivingState.Key.FORWARD);
+			return;
+		}
 		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
@@ -60,6 +74,10 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleSpeedDecrease(VehicleEntity ve, Player player) {
+		if (usesPhysics()) {
+			if (ve.getSpeed() > 0 || handleFuel(ve, player)) ve.getDriving().press(DrivingState.Key.BACKWARD);
+			return;
+		}
 		VehicleChangeSpeedEvent e = new VehicleChangeSpeedEvent(ve,ve.getSpeed(), Math.max(ve.getSpeed() - 0.1, -ve.getMaxSpeed()));
 		Bukkit.getPluginManager().callEvent(e);
 		if(e.isCanceled())
@@ -73,6 +91,10 @@ public class AbstractCar extends AbstractVehicle {
 
 	@Override
 	public void handleSpace(VehicleEntity ve, Player player) {
+		if (usesPhysics()) {
+			ve.getDriving().press(DrivingState.Key.HANDBRAKE);
+			return;
+		}
 		if(ve.getSpeed()>0) {
 			ve.setSpeed(Math.max(ve.getSpeed() - 0.1, -ve.getType().getMaxBackupSpeed()));
 		}else{
@@ -100,10 +122,27 @@ public class AbstractCar extends AbstractVehicle {
 	public void tick(VehicleEntity vehicleEntity) {
 		if (vehicleEntity.getDriverSeat() == null) return;
 
-		basicDirections(vehicleEntity,canJump(),false);
+		if (!usesPhysics()) {
+			basicDirections(vehicleEntity, canJump(), false);
+		} else if (vehicleEntity.getHealth() > 0 || !Main.freezeOnDestroy) {
+			move(vehicleEntity, Driving.drive(vehicleEntity, canJump(), canTurnInPlace(), Main.wallCollisions && hasHull(), getJumpHeight(vehicleEntity)));
+		}
 		if(Main.destroyOnWater && vehicleEntity.isSubmerged()){
 			vehicleEntity.deconstruct(null,"UnderWater");
 		}
 	}
 
+	/**
+	 * @return false to move like before 2.7: at full speed in a second, without gears, grip and drifting
+	 */
+	protected boolean usesPhysics() {
+		return Main.enableDrivingPhysics;
+	}
+
+	/**
+	 * @return true if the whole length of the vehicle stops on the walls, not only its center
+	 */
+	protected boolean hasHull() {
+		return true;
+	}
 }

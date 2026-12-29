@@ -11,12 +11,16 @@ import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.input.VehicleInput;
+import me.zombie_striker.qav.physics.DrivingState;
+import me.zombie_striker.qav.render.ModelDisplays;
+import me.zombie_striker.qav.ui.DrivingHud;
 import me.zombie_striker.qav.upgrades.Upgrade;
 import me.zombie_striker.qav.upgrades.VehiclePaint;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ExposeDebug;
 import me.zombie_striker.qav.util.HeadPoseUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
+import me.zombie_striker.qav.util.SeatUtil;
 import me.zombie_striker.qav.util.VehicleUtils;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
 import org.bukkit.Bukkit;
@@ -29,6 +33,7 @@ import org.bukkit.entity.*;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
+import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -54,6 +59,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 
 	private List<ArmorStand> modelParts = new ArrayList<>();
 	private Entity driverseat;
+	private Entity preparedSeat;
 	@ExposeDebug private HashMap<Integer, Entity> passagers = new HashMap<>();
 	@ExposeDebug private HashMap<Integer, Entity> attachments = new HashMap<>();
 	private final Map<Integer, AttachmentState> attachmentStates = new HashMap<>();
@@ -74,6 +80,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 	// Folia: waiting for the chunk to be loaded
 	private volatile boolean loading = false;
 	private VehicleProperties properties = new VehicleProperties();
+	private final DrivingState driving = new DrivingState();
 
 	public VehicleEntity(AbstractVehicle vehicleType, Location location, UUID owner) {
 		this.vehicleType = vehicleType;
@@ -482,7 +489,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 			}
 			entity.setCustomName(Main.ATTACHMENT_PREFIX + i + "=" + vehicleUUID);
 			ItemStack helmet = attachment.build();
-			if (helmet != null)
+			if (helmet != null && !ModelDisplays.isShown(this))
 				entity.setHelmet(helmet);
 			attachment.animate(this, i, entity);
 			attachments.put(i, entity);
@@ -503,6 +510,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 
 		model.setInvulnerable(true);
 		model.setVisible(false);
+		model.setHeadPose(new EulerAngle(0, rotation, 0));
 		if (Main.separateModelAndDriver) {
 			model.setCustomName(Main.MODEL_PREFIX + vehicleUUID.toString());
 
@@ -532,6 +540,10 @@ public class VehicleEntity implements ConfigurationSerializable {
 		// The chunk is not loaded
 		if (driverseat != null && !driverseat.isValid()) return;
 
+		if (preparedSeat != driverseat && driverseat != null) {
+			preparedSeat = driverseat;
+			SeatUtil.setupCamera(this, driverseat);
+		}
 		vehicleType.tick(this);
 		if (isInvalid()) return;
 
@@ -543,6 +555,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 		}
 		properties.addDistance(Math.abs(speed));
 		HitboxEntities.update(this);
+		ModelDisplays.update(this);
+		DrivingHud.update(this, ticksLived);
 		HitboxVisualizer.tick(this, ticksLived);
 		if (snapshot == null || ticksLived % SNAPSHOT_INTERVAL == 0)
 			updateSnapshot();
@@ -675,6 +689,53 @@ public class VehicleEntity implements ConfigurationSerializable {
 		return driverseat;
 	}
 
+	/**
+	 * @return who is sitting on the driver seat, null if it is free
+	 */
+	public @Nullable Entity getDriver() {
+		if (driverseat == null) return null;
+		for (Entity passenger : getPassengers(driverseat)) {
+			if (!ModelDisplays.isDisplay(passenger)) return passenger;
+		}
+		return null;
+	}
+
+	/**
+	 * Makes the entity drive this vehicle. The driver seat also holds the model, so
+	 * {@link Entity#setPassenger(Entity)} must not be used on it.
+	 */
+	@SuppressWarnings("deprecation")
+	public void setDriver(@NotNull Entity entity) {
+		if (driverseat == null) return;
+		Entity current = getDriver();
+		if (entity.equals(current)) return;
+		if (current != null) current.leaveVehicle();
+		try {
+			driverseat.addPassenger(entity);
+		} catch (Error e) { // Before 1.11
+			driverseat.setPassenger(entity);
+		}
+	}
+
+	/**
+	 * @return everything on an entity, also the displays of the model
+	 */
+	@SuppressWarnings("deprecation")
+	public static @NotNull List<Entity> getPassengers(@NotNull Entity seat) {
+		try {
+			return seat.getPassengers();
+		} catch (Error e) { // Before 1.11
+			return seat.getPassenger() == null ? Collections.emptyList() : Collections.singletonList(seat.getPassenger());
+		}
+	}
+
+	/**
+	 * @return how the vehicle is being driven
+	 */
+	public @NotNull DrivingState getDriving() {
+		return driving;
+	}
+
 	public double getAngleRotation() {
 		return rotation;
 	}
@@ -789,9 +850,32 @@ public class VehicleEntity implements ConfigurationSerializable {
 	 * Shows the changes made to the paint and the plate.
 	 */
 	public void updateModel() {
-		if (!modelParts.isEmpty()) getModelEntity().setHelmet(createModelItem());
+		if (ModelDisplays.isShown(this)) ModelDisplays.refresh(this);
+		else if (!modelParts.isEmpty()) getModelEntity().setHelmet(createModelItem());
 		updateSnapshot();
 		Main.markVehiclesDirty();
+	}
+
+	/**
+	 * Removes the models from the armor stands, they are drawn by the displays.
+	 */
+	public void clearHelmets() {
+		if (!modelParts.isEmpty()) getModelEntity().setHelmet(null);
+		for (Entity entity : attachments.values()) {
+			if (entity instanceof ArmorStand) ((ArmorStand) entity).setHelmet(null);
+		}
+	}
+
+	/**
+	 * Shows the models on the armor stands.
+	 */
+	public void restoreHelmets() {
+		if (!modelParts.isEmpty() && getModelEntity().isValid()) getModelEntity().setHelmet(createModelItem());
+		for (Map.Entry<Integer, Entity> entry : attachments.entrySet()) {
+			if (entry.getKey() >= vehicleType.getAttachments().size() || !(entry.getValue() instanceof ArmorStand)) continue;
+			ItemStack helmet = vehicleType.getAttachments().get(entry.getKey()).build();
+			if (helmet != null) ((ArmorStand) entry.getValue()).setHelmet(helmet);
+		}
 	}
 
 	public Inventory getTrunk() {
@@ -866,6 +950,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 			// Folia does not allow removing entities while shutting down: they are saved with the chunk
 			// and found again on the next start (see loadOnFolia). The hitbox entities are not persistent.
 			HitboxEntities.forget(this);
+			ModelDisplays.forget(this);
 			driverseat = null;
 			passagers.clear();
 			modelParts.clear();
@@ -878,6 +963,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 		vehicleType.playAnimation(this, Animation.AnimationType.DESPAWN);
 		HitchManager.releaseAll(this, disabling);
 		HitboxEntities.remove(this);
+		ModelDisplays.remove(this);
 		if (seat != null)
 			seat.remove();
 		driverseat = null;
@@ -1035,6 +1121,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 			((ArmorStand) used).setCollidable(false);
 		}
 		used.setCustomName(Main.VEHICLEPREFIX + vehicleUUID.toString());
+		SeatUtil.setupCamera(this, used);
 		return used;
 	}
 

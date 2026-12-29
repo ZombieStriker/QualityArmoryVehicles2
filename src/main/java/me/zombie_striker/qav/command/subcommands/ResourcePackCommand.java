@@ -24,7 +24,7 @@ public class ResourcePackCommand extends SubCommand {
 
     @Override
     public @Nullable String getDescription(@NotNull CommandSender sender) {
-        return "Returns the resourcepack link";
+        return " : Returns the resourcepack link";
     }
 
     @Override

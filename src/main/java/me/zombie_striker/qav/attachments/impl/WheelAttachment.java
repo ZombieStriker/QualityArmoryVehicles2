@@ -76,8 +76,9 @@ public class WheelAttachment extends Attachment {
     @Override
     public void animate(@NotNull VehicleEntity ve, int index, @NotNull ArmorStand e) {
         AttachmentState state = ve.getAttachmentState(index);
+        // The head of the armor stand is not turned when the model is drawn by a display
         EulerAngle model = ve.getModelEntity().getHeadPose();
-        EulerAngle pose = new EulerAngle(model.getX() + state.getSpin(), model.getY() + state.getYaw(), model.getZ());
+        EulerAngle pose = new EulerAngle(model.getX() + state.getSpin(), ve.getAngleRotation() + state.getYaw(), model.getZ());
         if (!pose.equals(e.getHeadPose()))
             e.setHeadPose(pose);
     }

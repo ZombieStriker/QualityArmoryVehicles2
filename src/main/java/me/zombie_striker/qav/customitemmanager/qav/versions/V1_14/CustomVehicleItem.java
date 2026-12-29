@@ -11,6 +11,7 @@ import me.zombie_striker.qav.config.VehicleYML;
 import me.zombie_striker.qav.customitemmanager.MaterialStorage;
 import me.zombie_striker.qav.customitemmanager.pack.MultiVersionPackProvider;
 import me.zombie_striker.qav.finput.FInputManager;
+import me.zombie_striker.qav.render.PlateSpot;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
@@ -72,20 +73,23 @@ public class CustomVehicleItem extends AbstractItem {
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1))
 					.setStopMeleeDamage(true).setStaticTurning(false).setRequireFuel(true).setWidth(0.74).setHeight(2).setMaterial(Material.RABBIT_HIDE)
 					.setMaxHealth(100).setCost(2000).setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(2.256, 0.335, 0.542), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "ladaniva", 3).setDisplayname("LadaNiva")
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(3.3).setBackVectorOffset(1.25).setMaterial(Material.RABBIT_HIDE)
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1))
 					.setStopMeleeDamage(true).setStaticTurning(false).setRequireFuel(true).setTrunkSize(18)
 					.setWidth(0.74).setHeight(2).setMaxHealth(100).setCost(2000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(2.256, 0.511, 0.513), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "jeep", 4).setDisplayname("Jeep")
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(3.1).setBackVectorOffset(1.1).setMaterial(Material.RABBIT_HIDE)
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1))
 					.setStaticTurning(false).setRequireFuel(true).setTrunkSize(18).setWidth(0.74).setHeight(1.6)
 					.setMaxHealth(100).setCost(2000).setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(2.244, 0.423, 0.542), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.HELI, "helicopter", 5).setDisplayname("Helicopter")
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(2.3).setBackVectorOffset(2.8).setMaterial(Material.RABBIT_HIDE)
 					.setPassagerLocations(new Vector(0, 2, 1), new Vector(-1, 2, 0), new Vector(-1, 2, 1))
@@ -113,14 +117,16 @@ public class CustomVehicleItem extends AbstractItem {
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1))
 					.setStaticTurning(false).setRequireFuel(true).enablePlayerBodyFix(true).setWidth(0.74).setHeight(2)
 					.setMaxHealth(100).setCost(2000).setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(2.256, 0.481, 0.542), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "motorcycle", 10).setDisplayname("Motorcycle")
 					.setActivationRadius(1).setCenter(new Vector(0, 0, 0)).setFrontVectorOffset(2.4)
 					.setBackVectorOffset(1).setMaterial(Material.RABBIT_HIDE)
 					.setPassagerLocations(new Vector(-1, 1, 0)).setStaticTurning(false).setRequireFuel(true)
 					.enablePlayerBodyFix(true).setWidth(0.45).setHeight(1).setMaxHealth(50).setCost(1000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(-1.213, 0.716, -0.015), 0.645, 0.117, 180)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "semitrailertruck", 11)
 					.setDisplayname("Semi-Trailer Truck").setCenter(new Vector(-1.5, 0, 0.8)).setFrontVectorOffset(4.2)
 					.setBackVectorOffset(4).setModelSize(ModelSize.ADULT_ARMORSTAND_HEAD).setMaterial(Material.RABBIT_HIDE)
@@ -129,7 +135,8 @@ public class CustomVehicleItem extends AbstractItem {
 							new Vector(-3, 2, 0.3), new Vector(-3, 2, 1), new Vector(-4, 2, 0.3), new Vector(-4, 2, 1))
 					.setStaticTurning(false).setRequireFuel(true).setTrunkSize(27).setWidth(1.4).setHeight(4)
 					.setMaxHealth(200).setCost(2500).setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(3.008, 0.653, 0.723), 0.859, 0.156, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "shoppingcart", 12).setDisplayname("Shopping Cart")
 					.setActivationRadius(1).setCenter(new Vector(0, 0, 0)).setFrontVectorOffset(2)
 					.setBackVectorOffset(1).setMaxForwardSpeed(2).setBaseAcceleration(0.04)
@@ -143,7 +150,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(150).setCost(3000).setKeyInputManagerF(FInputManager.POLICE_SIREN)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk", "&7Press [F] to activate sirens.")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.256, 0.599, 0.542), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "unmarkedvan", 14).setDisplayname("Unmarked Van").setMaterial(Material.RABBIT_HIDE)
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(3.25).setBackVectorOffset(2.45)
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1),
@@ -151,7 +158,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setStopMeleeDamage(true).setStaticTurning(false).setRequireFuel(true).setWidth(0.74).setHeight(2)
 					.setMaxHealth(150).setCost(1500).setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk", "&7Press [RMB] to activate sirens.")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.256, 0.418, 0.49), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "bus", 15).setDisplayname("City bus").setMaterial(Material.RABBIT_HIDE)
 					.setCenter(new Vector(-2, 0, 1)).setFrontVectorOffset(4.8).setBackVectorOffset(3.5)
 					.setModelSize(ModelSize.ADULT_ARMORSTAND_HEAD).setMaxForwardSpeed(2).setBaseAcceleration(0.045)
@@ -253,7 +260,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(150).setCost(3000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.256, 0.599, 0.542), 0.645, 0.117, 0)).save();
 
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "hearse", 25).setDisplayname("Hearse").setMaterial(Material.RABBIT_HIDE)
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(3.25).setBackVectorOffset(2.45)
@@ -262,7 +269,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(150).setCost(3000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.256, 0.599, 0.542), 0.645, 0.117, 0)).save();
 
 
 			VehicleYML.registerVehicle(VehicleTypes.PLANE, "ufo", 26).setDisplayname("UFO").setMaterial(Material.RABBIT_HIDE)
@@ -279,7 +286,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(150).setCost(3000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.256, 0.452, 0.425), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "swatvan", 28).setDisplayname("S.W.A.T Van").setMaterial(Material.RABBIT_HIDE)
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(3.25).setBackVectorOffset(2.45)
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1), new Vector(-2, 1, 0), new Vector(-2, 1, 1))
@@ -287,14 +294,14 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(500).setCost(3000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.256, 0.452, 0.425), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "streetsweep", 29).setDisplayname("Street Sweeper").setMaterial(Material.RABBIT_HIDE)
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(3.25).setBackVectorOffset(2.45)
 					.setStopMeleeDamage(true).setStaticTurning(false).setRequireFuel(true).setWidth(0.74).setHeight(2)
 					.setMaxHealth(150).setCost(3000)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(1.055, 0.95, 0.542), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.HELI, "helicopterorange", 30).setDisplayname("Helicopter[Orange]")
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(2.3).setBackVectorOffset(2.8).setMaterial(Material.RABBIT_HIDE)
 					.setPassagerLocations(new Vector(0, 2, 1), new Vector(-1, 2, 0), new Vector(-1, 2, 1))
@@ -318,7 +325,7 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(1150).setCost(17760)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(3.008, 0.829, 0.566), 0.859, 0.156, 0)).save();
 
 
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "lamborghini", 33).setDisplayname("Lamborghini").setMaterial(Material.RABBIT_HIDE)
@@ -328,7 +335,8 @@ public class CustomVehicleItem extends AbstractItem {
 					.setMaxHealth(250).setCost(30000).setMaxForwardSpeed(1.4).setBaseAcceleration(0.075)
 					.setKeyInputManagerLMB(FInputManager.CAR_HONK)
 					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
-					.save();
+					.setPlates(new PlateSpot(new Vector(2.629, 0.276, 0.454), 0.645, 0.117, 0),
+							new PlateSpot(new Vector(-2.673, 0.686, 0.425), 0.645, 0.117, 180)).save();
 
 
 			VehicleYML.registerVehicle(VehicleTypes.CAR, "warthog", 34).setDisplayname("M12 Warthog")
@@ -367,7 +375,8 @@ public class CustomVehicleItem extends AbstractItem {
 					.setPassagerLocations(new Vector(0, 1, 1), new Vector(-1, 1, 0), new Vector(-1, 1, 1))
 					.setStopMeleeDamage(true).setStaticTurning(false).setRequireFuel(true).setWidth(0.74).setHeight(2).setMaterial(Material.RABBIT_HIDE)
 					.setMaxHealth(100).setCost(9000).setKeyInputManagerLMB(FInputManager.CAR_HONK)
-					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk").save();
+					.setLore("&7Press [Space] to break", "&7Press [LMB] to honk")
+					.setPlates(new PlateSpot(new Vector(2.256, 0.599, 0.542), 0.645, 0.117, 0)).save();
 			VehicleYML.registerVehicle(VehicleTypes.CARRIAGE, "carriage", 40).setDisplayname("Carriage")
 					.setCenter(new Vector(-0.8, 0, 0.5)).setFrontVectorOffset(1.9).setBackVectorOffset(2.2).setMaterial(Material.RABBIT_HIDE)
 					.setPassagerLocations(new Vector(0, 1.6, 1), new Vector(-1, 1.6, 0), new Vector(-1, 1.6, 1), new Vector(-2.2, 1.6, 0), new Vector(-2.2, 1.6, 1))

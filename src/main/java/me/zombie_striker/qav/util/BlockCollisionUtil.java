@@ -16,7 +16,7 @@ public class BlockCollisionUtil {
 
     static {
         CACHE = ExpiringMap.builder()
-                .expiration(5, TimeUnit.MINUTES)
+                .expiration(1, TimeUnit.SECONDS)
                 .expirationPolicy(ExpirationPolicy.CREATED)
                 .build();
 

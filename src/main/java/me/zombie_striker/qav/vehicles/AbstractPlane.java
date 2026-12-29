@@ -1,9 +1,7 @@
 package me.zombie_striker.qav.vehicles;
 
+import me.zombie_striker.qav.physics.Driving;
 import me.zombie_striker.qav.VehicleEntity;
-import me.zombie_striker.qav.api.events.VehicleTurnEvent;
-import me.zombie_striker.qav.util.HeadPoseUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class AbstractPlane extends AbstractVehicle {
@@ -13,22 +11,12 @@ public class AbstractPlane extends AbstractVehicle {
 
 	@Override
 	public void handleTurnLeft(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve, ve.getAngleRotation(), ve.getAngleRotation() + ve.getTurnRate());
-		Bukkit.getPluginManager().callEvent(e);
-		if (e.isCanceled())
-			return;
-		ve.setAngle((ve.getAngleRotation() + ve.getTurnRate()) * this.getRotationMultiplier());
-		HeadPoseUtil.setHeadPoseUsingReflection(ve);
+		turn(ve, true);
 	}
 
 	@Override
 	public void handleTurnRight(VehicleEntity ve, Player player) {
-		VehicleTurnEvent e = new VehicleTurnEvent(ve, ve.getAngleRotation(), ve.getAngleRotation() - ve.getTurnRate());
-		Bukkit.getPluginManager().callEvent(e);
-		if (e.isCanceled())
-			return;
-		ve.setAngle((ve.getAngleRotation() - ve.getTurnRate()) * this.getRotationMultiplier());
-		HeadPoseUtil.setHeadPoseUsingReflection(ve);
+		turn(ve, false);
 	}
 
 	@Override
@@ -37,7 +25,7 @@ public class AbstractPlane extends AbstractVehicle {
 			return;
 		}
 
-		ve.setSpeed(Math.min(ve.getSpeed() + 0.1, ve.getMaxSpeed()));
+		throttle(ve, true, 0);
 	}
 
 	@Override
@@ -46,7 +34,7 @@ public class AbstractPlane extends AbstractVehicle {
 			return;
 		}
 
-		ve.setSpeed(Math.max(0, ve.getSpeed() - 0.05));
+		throttle(ve, false, 0);
 	}
 
 	@Override
@@ -56,6 +44,7 @@ public class AbstractPlane extends AbstractVehicle {
 
 	@Override
 	public void tick(VehicleEntity vehicleEntity) {
+		Driving.fly(vehicleEntity, 0.55, 0);
 		basicDirections(vehicleEntity, canJump(), false, true, true);
 	}
 }

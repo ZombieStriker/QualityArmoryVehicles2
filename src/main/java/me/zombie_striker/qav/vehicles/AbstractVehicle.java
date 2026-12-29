@@ -1,6 +1,7 @@
 package me.zombie_striker.qav.vehicles;
 
 import me.zombie_striker.qav.*;
+import me.zombie_striker.qav.api.events.VehicleChangeSpeedEvent;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.attachments.Attachment;
 import me.zombie_striker.qav.finput.FInput;
@@ -11,6 +12,8 @@ import me.zombie_striker.qav.hooks.ProtectionHandler;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.nms.NMSUtil;
+import me.zombie_striker.qav.physics.DrivingState;
+import me.zombie_striker.qav.render.PlateSpot;
 import me.zombie_striker.qav.util.*;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -30,6 +33,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 public abstract class AbstractVehicle {
+	/** The files of the old versions can have any acceleration, it must be more than what a vehicle loses in a tick */
+	private static final double MIN_THROTTLE = 0.016;
 	protected static final double pitchIncrement = Math.PI / 60;
 	protected static final double maxAngle = Math.PI / 4;
 
@@ -57,7 +62,8 @@ public abstract class AbstractVehicle {
 	private Vector center;
 	private String displayname;
 	private List<String> lore;
-	private double acceleration = 0.1;
+	private double acceleration = 0.065;
+	private boolean turnInPlace = false;
 	private ModelSize size = ModelSize.BABY_ARMORSTAND_HEAD;
 	private ModelSize seatsSize = ModelSize.BABY_ARMORSTAND_HEAD;
 	private boolean canJump = true;
@@ -73,6 +79,7 @@ public abstract class AbstractVehicle {
 	private double frontOffset = 0;
 	private double backOffset = 0;
 	private List<HitboxBox> configuredHitbox = null;
+	private List<PlateSpot> plates = Collections.emptyList();
 	private transient VehicleHitbox hitbox = null;
 
 	public AbstractVehicle(String name, int id) {
@@ -84,7 +91,7 @@ public abstract class AbstractVehicle {
 		boolean shouldReturn = true;
 
 		if (Main.bypassCoalInCreative) {
-			@SuppressWarnings("deprecation") Entity passenger = ve.getDriverSeat().getPassenger();
+			@SuppressWarnings("deprecation") Entity passenger = ve.getDriver();
 			if (passenger instanceof Player && ((Player) passenger).getGameMode().equals(GameMode.CREATIVE)) {
 				return true;
 			}
@@ -118,7 +125,7 @@ public abstract class AbstractVehicle {
 		if (!enableFuel()) return true;
 
 		if (Main.bypassCoalInCreative) {
-			@SuppressWarnings("deprecation") Entity passenger = ve.getDriverSeat().getPassenger();
+			@SuppressWarnings("deprecation") Entity passenger = ve.getDriver();
 			if (passenger instanceof Player && ((Player) passenger).getGameMode().equals(GameMode.CREATIVE)) {
 				return true;
 			}
@@ -340,6 +347,13 @@ public abstract class AbstractVehicle {
 		return maxBackupSpeed;
 	}
 
+	/**
+	 * @return how fast this vehicle accelerates
+	 */
+	public double getAcceleration() {
+		return acceleration;
+	}
+
 	public void setAccerlationSpeed(double baseAcceleration) {
 		this.acceleration = baseAcceleration;
 	}
@@ -365,6 +379,40 @@ public abstract class AbstractVehicle {
 
 	boolean canJump() {
 		return canJump;
+	}
+
+	/**
+	 * @return true if this vehicle can turn while it is not moving
+	 */
+	public boolean canTurnInPlace() {
+		return turnInPlace;
+	}
+
+	public void setTurnInPlace(boolean turnInPlace) {
+		this.turnInPlace = turnInPlace;
+	}
+
+	/**
+	 * Saves the keys used to turn, the vehicle turns smoothly when it is moved.
+	 *
+	 * @param right true to turn to the right of the driver
+	 */
+	protected final void turn(VehicleEntity ve, boolean right) {
+		ve.getDriving().press(right ? DrivingState.Key.TURN_RIGHT : DrivingState.Key.TURN_LEFT);
+	}
+
+	/**
+	 * Speeds up or slows down a vehicle that does not use the physics of the cars.
+	 */
+	protected final void throttle(VehicleEntity ve, boolean forward, double min) {
+		ve.getDriving().press(forward ? DrivingState.Key.FORWARD : DrivingState.Key.BACKWARD);
+		double speed = ve.getSpeed();
+		// Brakes faster than it accelerates
+		double step = Math.max(MIN_THROTTLE, acceleration * (forward == speed >= 0 ? 0.4 : 0.8));
+		double next = forward ? Math.min(speed + step, Math.max(speed, ve.getMaxSpeed())) : Math.max(speed - step, min);
+		VehicleChangeSpeedEvent event = new VehicleChangeSpeedEvent(ve, speed, next);
+		Bukkit.getPluginManager().callEvent(event);
+		if (!event.isCanceled()) ve.setSpeed(next);
 	}
 
 	public void setTurnRate(double turnSpeedInRadians) {
@@ -481,8 +529,8 @@ public abstract class AbstractVehicle {
 					vehicleEntity.setSpeed(vehicleEntity.getSpeed() - 0.005);
 				}
 
-				if (Main.modernPlaneMovements && vehicleEntity.getDriverSeat().getPassenger() instanceof Player) {
-					Player player = (Player) vehicleEntity.getDriverSeat().getPassenger();
+				if (Main.modernPlaneMovements && vehicleEntity.getDriver() instanceof Player) {
+					Player player = (Player) vehicleEntity.getDriver();
 					Vector direction = player.getEyeLocation().getDirection();
 					vehicleEntity.setDirectionYHeight(direction.getY());
 					HeadPoseUtil.setHeadPoseUsingReflection(vehicleEntity);
@@ -497,7 +545,7 @@ public abstract class AbstractVehicle {
 			vehicleEntity.setSpeed(vehicleEntity.getSpeed() + 0.01);
 		}
 
-		if (vehicleEntity.getSpeed() > 0.0 && vehicleEntity.getSpeed() < 0.09) {
+		if (vehicleEntity.getSpeed() > 0.0 && vehicleEntity.getSpeed() < 0.09 && !vehicleEntity.getDriving().isPressed(DrivingState.Key.FORWARD)) {
 			vehicleEntity.setSpeed(0.0);
 		}
 
@@ -627,6 +675,13 @@ public abstract class AbstractVehicle {
 			}
 		}
 
+		move(vehicleEntity, velocity);
+	}
+
+	/**
+	 * Applies the velocity to every part of the vehicle.
+	 */
+	protected final void move(VehicleEntity vehicleEntity, Vector velocity) {
 		try {
 			if (vehicleEntity.getDriverSeat().getLocation().getY() >= vehicleEntity.getDriverSeat().getLocation().getWorld().getMaxHeight()) {
 				Main.DEBUG("Y limit: " + vehicleEntity.getDriverSeat().getLocation().getWorld().getMaxHeight() + " y: " + vehicleEntity.getDriverSeat().getLocation().getY());
@@ -656,7 +711,7 @@ public abstract class AbstractVehicle {
 
 		playAnimation(vehicleEntity, Animation.AnimationType.RUN);
 
-		Entity passenger = vehicleEntity.getDriverSeat().getPassenger();
+		Entity passenger = vehicleEntity.getDriver();
 		if (passenger instanceof Player) {
 			Player player = (Player) passenger;
 			// Handle protection
@@ -665,18 +720,7 @@ public abstract class AbstractVehicle {
 				VehicleUtils.callback(vehicleEntity, owner == null ? null : Bukkit.getPlayer(owner), "Not allowed");
 			}
 
-			// Send actionbar
-			if (Main.sendActionBarOnMove) {
-				if ((!player.getGameMode().equals(GameMode.CREATIVE) || !Main.bypassCoalInCreative) && vehicleEntity.getFuel() <= 0) {
-					return;
-				}
-
-				HotbarMessager.sendHotBarMessage(player,MessagesConfig.MESSAGE_ACTIOBAR_MOVE.replace("%type%", vehicleEntity.getType().getDisplayname())
-						.replace("%fuel%", String.valueOf(vehicleEntity.getFuel()))
-						.replace("%speed%", String.valueOf(Math.round(vehicleEntity.getSpeed() * 20 * (vehicleEntity.getSpeed() < 0 ? -1 : 1)))));
-			}
 		}
-
 	}
 
 	public void applyModifiers(VehicleEntity entity, Vector vector) {
@@ -826,6 +870,17 @@ public abstract class AbstractVehicle {
 
 	public void setRotationMultiplier(double rotationMultiplier) {
 		this.rotationMultiplier = rotationMultiplier;
+	}
+
+	/**
+	 * @return where the license plates are on the model
+	 */
+	public @NotNull List<PlateSpot> getPlates() {
+		return Collections.unmodifiableList(plates);
+	}
+
+	public void setPlates(@NotNull List<PlateSpot> plates) {
+		this.plates = new ArrayList<>(plates);
 	}
 
 	public List<Attachment> getAttachments() {

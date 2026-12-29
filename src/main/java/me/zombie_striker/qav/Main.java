@@ -27,10 +27,12 @@ import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.input.LegacyInputListener;
 import me.zombie_striker.qav.input.ModernInputListener;
 import me.zombie_striker.qav.nms.NMSUtil;
+import me.zombie_striker.qav.physics.Terrain;
 import me.zombie_striker.qav.premium.PremiumHandler;
 import me.zombie_striker.qav.qamini.EconHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.qamini.QAMini;
+import me.zombie_striker.qav.render.ModelDisplays;
 import me.zombie_striker.qav.storage.VehicleRepository;
 import me.zombie_striker.qav.tracks.TracksManager;
 import me.zombie_striker.qav.tracks.TracksStorage;
@@ -40,7 +42,6 @@ import me.zombie_striker.qav.tracks.editor.TrackEditorController;
 import me.zombie_striker.qav.tracks.editor.TrackEditorListener;
 import me.zombie_striker.qav.tracks.runtime.TrackRuntimeController;
 import me.zombie_striker.qav.ui.ChatPrompt;
-import me.zombie_striker.qav.ui.Glyphs;
 import me.zombie_striker.qav.upgrades.Upgrade;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.util.ForksUtil;
@@ -139,6 +140,13 @@ public class Main extends JavaPlugin {
 	public static boolean useDamage = false;
 	public static boolean separateModelAndDriver = false;
 	public static boolean modernPlaneMovements = true;
+	/** Draw the models with display entities on 1.19.4+ */
+	public static boolean smoothModels = true;
+	public static boolean enableDrivingPhysics = true;
+	public static boolean enableDrifting = true;
+	public static boolean enableDriftBoost = true;
+	public static boolean wallCollisions = true;
+	public static double collisionDamage = 25;
 	/** Max distance from the eyes to click a vehicle hitbox */
 	public static double hitboxReach = 4.5;
 	/** Max horizontal distance from a seat to enter that seat when clicking the vehicle, 0 to disable */
@@ -534,6 +542,15 @@ public class Main extends JavaPlugin {
 		drillMaxHardness = ((Number) a("drills.maxHardness", drillMaxHardness)).doubleValue();
 		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
 		packInterface = (boolean) a("interface.useResourcePack", packInterface);
+		smoothModels = (boolean) a("interface.smoothModels", smoothModels);
+		enableDrivingPhysics = (boolean) a("driving.physics", enableDrivingPhysics);
+		enableDrifting = (boolean) a("driving.drifting", enableDrifting);
+		enableDriftBoost = (boolean) a("driving.driftBoost", enableDriftBoost);
+		wallCollisions = (boolean) a("driving.hullCollisions", wallCollisions);
+		collisionDamage = ((Number) a("driving.collisionDamage", collisionDamage)).doubleValue();
+		if (!getConfig().isConfigurationSection("driving.terrain"))
+			Terrain.getDefaults().forEach((name, values) -> a("driving.terrain." + name, values));
+		Terrain.load(getConfig().getConfigurationSection("driving.terrain"));
 		enableUpgrades = (boolean) a("upgrades.enabled", enableUpgrades);
 		Upgrade.loadAll();
 		enablePaint = (boolean) a("paint.enabled", enablePaint);
@@ -567,6 +584,7 @@ public class Main extends JavaPlugin {
 		ItemFact.init();
 		ForksUtil.init();
 		HitboxEntities.init();
+		ModelDisplays.init();
 	}
 
 

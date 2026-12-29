@@ -279,7 +279,7 @@ public final class HitchManager {
     private static void handleLost(VehicleEntity ve, int slot) {
         removeSlot(ve, slot);
 
-        Entity driver = ve.getDriverSeat() == null ? null : ve.getDriverSeat().getPassenger();
+        Entity driver = ve.getDriverSeat() == null ? null : ve.getDriver();
         if (driver instanceof Player) {
             send((Player) driver, MessagesConfig.MESSAGE_HITCH_ANIMAL_LOST);
         }

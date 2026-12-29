@@ -62,7 +62,7 @@ public class FShootBullet implements FInput {
 		} catch (Error | Exception ignored) {
 		}
 		@SuppressWarnings("deprecation")
-		final Player player = (Player) ve.getDriverSeat().getPassenger();
+		final Player player = (Player) ve.getDriver();
 		if (player != null && found) {
 			Vector frontV = QualityArmoryVehicles.rotateRelToCar(ve, ve.getModelEntity(), ve.getType().getCenterFromControlSeat().clone().add(new Vector(ve.getBoundingBox().getWidth()*ve.getDirection().getX(),ve.getDirection().getY(),ve.getDirection().getZ()*ve.getBoundingBox().getWidth())), false);
 			Entity e = ve.getDriverSeat();

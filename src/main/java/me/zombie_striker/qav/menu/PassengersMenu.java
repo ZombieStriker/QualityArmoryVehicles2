@@ -37,10 +37,10 @@ public class PassengersMenu extends Menu {
                         Main.DEBUG("Added player to passager seat (track automatic).");
                     } else {
                         Entity driver;
-                        driver = ve.getDriverSeat().getPassenger();
+                        driver = ve.getDriver();
                         if (driver == null) {
                             if (!Main.requirePermissionToDrive || PermissionHandler.canDrive(player, ve.getType())) {
-                                ve.getDriverSeat().setPassenger(event.getWhoClicked());
+                                ve.setDriver(event.getWhoClicked());
                                 Main.DEBUG("Added player to seat!");
                             } else {
                                 Main.DEBUG("Stopped player from being added to seat!");
@@ -71,8 +71,8 @@ public class PassengersMenu extends Menu {
         ItemStack is;
         if (ve.getDriverSeat() == null)
             return;
-        if (ve.getDriverSeat().getPassenger() != null) {
-            Entity driver = ve.getDriverSeat().getPassenger();
+        if (ve.getDriver() != null) {
+            Entity driver = ve.getDriver();
             name = MessagesConfig.ICON_PASSAGERS_FULL.replace("%name%", driver != null ? driver.getName() : "ERROR");
             is = MenuIcon.CROSS.item(player, name, MessagesConfig.ICONLORE_PASSAGERS_DRIVERSEAT);
         } else {

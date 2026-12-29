@@ -15,6 +15,7 @@ import me.zombie_striker.qav.finput.FInputManager;
 import me.zombie_striker.qav.hitbox.HitboxBox;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.qamini.QAMini;
+import me.zombie_striker.qav.render.PlateSpot;
 import me.zombie_striker.qav.vehicles.*;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -31,6 +32,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 public class VehicleLoader {
@@ -76,6 +79,16 @@ public class VehicleLoader {
 			boxes.add(box);
 		}
 		return boxes.isEmpty() ? null : boxes;
+	}
+
+	private static List<PlateSpot> loadPlates(FileConfiguration c, String name) {
+		List<PlateSpot> plates = new ArrayList<>();
+		for (Map<?, ?> entry : c.getMapList("plates")) {
+			PlateSpot plate = PlateSpot.fromConfig(entry);
+			if (plate != null) plates.add(plate);
+			else QualityArmoryVehicles.getPlugin().getLogger().warning("Invalid plate in vehicle \"" + name + "\": width and height must be greater than 0");
+		}
+		return plates;
 	}
 
 	public static boolean loadVehicleFile(File f) {
@@ -176,6 +189,10 @@ public class VehicleLoader {
 			vehicle.setModelSize(ModelSize.ADULT_ARMORSTAND_HEAD);
 		if(c.contains("model.SeatsSize")) vehicle.setSeatsSize(ModelSize.valueOf(c.getString("model.SeatsSize")));
 		else vehicle.setSeatsSize(vehicle.getModelType());
+		// Vehicles with tracks or without wheels
+		String lower = vehicle.getName().toLowerCase(Locale.ROOT);
+		vehicle.setTurnInPlace(c.getBoolean("turnInPlace", vehicle instanceof AbstractDrill || lower.contains("tank")
+				|| lower.contains("tractor") || lower.contains("excavator") || lower.contains("speeder") || lower.contains("bumpercar")));
 		if (c.contains("baseAcceleration"))
 			vehicle.setAccerlationSpeed(c.getDouble("baseAcceleration"));
 		if (c.contains("maxAcceleration"))
@@ -229,6 +246,7 @@ public class VehicleLoader {
 		if (c.contains("back_vector_offset"))
 			vehicle.setBackOffset(c.getDouble("back_vector_offset"));
 		vehicle.setHitbox(loadHitbox(c, name));
+		vehicle.setPlates(loadPlates(c, name));
 		if (c.contains("rotationMultiplier"))
 			vehicle.setRotationMultiplier(c.getDouble("rotationMultiplier"));
 		if (c.contains("model.Animations")) {

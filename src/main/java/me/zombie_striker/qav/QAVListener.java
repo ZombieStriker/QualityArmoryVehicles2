@@ -17,6 +17,7 @@ import me.zombie_striker.qav.menu.OverviewMenu;
 import me.zombie_striker.qav.menu.TuningMenu;
 import me.zombie_striker.qav.perms.PermissionHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
+import me.zombie_striker.qav.ui.DrivingHud;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ForksUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
@@ -343,9 +344,9 @@ public class QAVListener implements Listener {
                 }
             }
         } else if (e.getPlayer().hasPermission(PermissionHandler.PERM_OVERRIDE_WHITELIST) || VehicleUtils.isOverrideWhitelisted(e.getPlayer().getUniqueId())) {
-            if (!trackAuto && ve.getDriverSeat().getPassenger() == null) {
+            if (!trackAuto && ve.getDriver() == null) {
                 if (e.getPlayer().hasPermission("qualityarmoryvehicles.use")) {
-                    ve.getDriverSeat().setPassenger(e.getPlayer());
+                    ve.setDriver(e.getPlayer());
                 } else {
                     e.getPlayer().sendMessage(ChatColor.RED + " You do not have permission to use this vehicle.");
                 }
@@ -425,6 +426,7 @@ public class QAVListener implements Listener {
         lastInteraction.remove(event.getPlayer().getUniqueId());
         HitboxEntities.onQuit(event.getPlayer().getUniqueId());
         HitboxVisualizer.remove(event.getPlayer().getUniqueId());
+        DrivingHud.forget(event.getPlayer().getUniqueId());
 
         if (Main.removeVehicleONLEAVE || Main.destroyVehicleONLEAVE) {
             List<VehicleEntity> vehicles = QualityArmoryVehicles.getOwnedVehicles(event.getPlayer().getUniqueId());

@@ -231,7 +231,7 @@ public class OverviewMenu extends Menu {
         this.close(player);
         // Someone else may have become the owner while the menu was open
         if (ve.isInvalid() || !canPickup()) return;
-        if (ve.getDriverSeat().getPassenger() != null) {
+        if (ve.getDriver() != null) {
             player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_CannotPickupWhileInVehicle);
             deny();
             return;

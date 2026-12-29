@@ -231,7 +231,7 @@ public class MessagesConfig {
 	public static String PREV_PAGE = "&cPrevious Page";
 	public static String RESOURCEPACK_TITLE = "&a&lDownloading Resourcepack...";
 	public static String RESOURCEPACK_SUBTITLE = "&fAccept the resourcepack to see the custom items";
-	public static String RESOURCEPACK_CRASH = " In case the resourcepack crashes your client, reject the request and use &6&n/qa getResourcepack&7 to get the resourcepack.";
+	public static String RESOURCEPACK_CRASH = " In case the resourcepack crashes your client, reject the request and use &6&n/qav getresourcepack&7 to get the resourcepack.";
 
 	public static void init() {
 		messagesyml = YamlConfiguration.loadConfiguration(messagesymlfile);

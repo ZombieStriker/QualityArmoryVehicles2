@@ -115,6 +115,14 @@ public class AbstractCarriage extends AbstractCar {
 		HitchManager.tick(vehicleEntity);
 	}
 
+	/**
+	 * Moved by the animals
+	 */
+	@Override
+	protected boolean usesPhysics() {
+		return false;
+	}
+
 	@Override
 	public boolean enableFuel() {
 		return false;

@@ -66,7 +66,7 @@ public class FMininukeBomber implements FInput {
 							.rotateRelToCar(ve.getModelEntity(), ve.getType().getCenterFromControlSeat(), false))
 					.subtract(0, 1.7, 0);
 			@SuppressWarnings("deprecation")
-			final Player player = (Player) ve.getDriverSeat().getPassenger();
+			final Player player = (Player) ve.getDriver();
 			if (player == null) return;
 			final Vector dir = new Vector(0, -0.1, 0);
 			// final Vector dir

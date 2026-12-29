@@ -54,14 +54,13 @@ public class ModernInputListener extends BaseInputHandler implements Listener, R
     public static void handleDriverInput(VehicleEntity ve) {
         if (instance == null || ve.getDriverSeat() == null) return;
 
-        handleSeatInput(ve.getDriverSeat());
+        handlePlayerInput(ve.getDriver());
         for (Entity seat : new ArrayList<>(ve.getPassagerSeats())) {
-            handleSeatInput(seat);
+            handlePlayerInput(seat.getPassenger());
         }
     }
 
-    private static void handleSeatInput(Entity seat) {
-        Entity passenger = seat.getPassenger();
+    private static void handlePlayerInput(Entity passenger) {
         if (passenger instanceof Player && instance.lastInput.containsKey(passenger))
             instance.process((Player) passenger);
     }
