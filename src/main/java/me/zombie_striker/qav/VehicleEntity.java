@@ -464,6 +464,17 @@ public class VehicleEntity implements ConfigurationSerializable {
 	}
 
 	/**
+	 * Spawns all of the attachments again, called when their order changes.
+	 */
+	public void respawnAttachments() {
+		// The models are found by the index of the attachment
+		ModelDisplays.remove(this);
+		for (Entity entity : attachments.values()) entity.remove();
+		attachments.clear();
+		spawnAttachments();
+	}
+
+	/**
 	 * Spawns the attachments of the vehicle type that are missing
 	 */
 	private void spawnAttachments() {

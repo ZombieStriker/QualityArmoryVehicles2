@@ -23,7 +23,6 @@ import me.zombie_striker.qav.vehicles.*;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.util.Vector;
@@ -298,6 +297,7 @@ public class VehicleLoader {
 	private static @NotNull List<Attachment> loadAttachments(@NotNull ConfigurationSection c, String vehicleName) {
 		List<Attachment> attachments = new ArrayList<>();
 
+		convertLegacyAttachments(c, vehicleName);
 		ConfigurationSection section = c.getConfigurationSection("attachments");
 		if (section != null) {
 			for (String key : section.getKeys(false)) {
@@ -319,29 +319,27 @@ public class VehicleLoader {
 					QualityArmoryVehicles.getPlugin().getLogger().warning("Invalid attachment \"" + key + "\" for vehicle \"" + vehicleName + "\": " + e.getMessage());
 				}
 			}
-			return attachments;
-		}
-
-		ConfigurationSection legacy = c.getConfigurationSection("complexadditions");
-		if (legacy != null) {
-			for (String key : legacy.getKeys(false)) {
-				String legacyName = legacy.getString(key + ".name", "");
-				Vector offset = legacy.getVector(key + ".offset", new Vector());
-				if (legacyName.equalsIgnoreCase("t50tankcannon")) {
-					MemoryConfiguration preset = new MemoryConfiguration();
-					VehicleYML.t50Cannon().forEach(preset::set);
-					preset.set("position", offset);
-
-					Attachment cannon = loadAttachment(preset);
-					attachments.add(cannon);
-					registerItem(cannon.getMaterial(), cannon.getId());
-				} else {
-					QualityArmoryVehicles.getPlugin().getLogger().warning("Unknown complex addition \"" + legacyName + "\" for vehicle \""
-							+ vehicleName + "\": use the attachments section instead.");
-				}
-			}
 		}
 		return attachments;
+	}
+
+	/**
+	 * Writes the {@code attachments} section from the legacy {@code complexadditions} section, if it is missing. The file is not changed.
+	 */
+	public static void convertLegacyAttachments(@NotNull ConfigurationSection c, String vehicleName) {
+		ConfigurationSection legacy = c.getConfigurationSection("complexadditions");
+		if (legacy == null || c.isConfigurationSection("attachments")) return;
+		for (String key : legacy.getKeys(false)) {
+			String legacyName = legacy.getString(key + ".name", "");
+			if (legacyName.equalsIgnoreCase("t50tankcannon")) {
+				ConfigurationSection cannon = c.createSection("attachments." + key);
+				VehicleYML.t50Cannon().forEach(cannon::set);
+				cannon.set("position", legacy.getVector(key + ".offset", new Vector()));
+			} else {
+				QualityArmoryVehicles.getPlugin().getLogger().warning("Unknown complex addition \"" + legacyName + "\" for vehicle \""
+						+ vehicleName + "\": use the attachments section instead.");
+			}
+		}
 	}
 
 	/**

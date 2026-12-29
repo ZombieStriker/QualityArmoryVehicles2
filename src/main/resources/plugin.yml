@@ -48,6 +48,7 @@ permissions:
       qualityarmoryvehicles.tracks.admin: true
       qualityarmoryvehicles.station.admin: true
       qualityarmoryvehicles.race.admin: true
+      qualityarmoryvehicles.editor: true
       qualityarmoryvehicles.tuning: true
 
   qualityarmoryvehicles.tracks.admin:

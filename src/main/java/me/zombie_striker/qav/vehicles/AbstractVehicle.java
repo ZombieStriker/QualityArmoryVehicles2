@@ -848,6 +848,13 @@ public abstract class AbstractVehicle {
 		return new ArrayList<>(passagerOffset.keySet());
 	}
 
+	/**
+	 * @return the passenger seats with their old size, in the order of the file
+	 */
+	public Map<Vector, Integer> getPassagerSizes() {
+		return new LinkedHashMap<>(passagerOffset);
+	}
+
 	public void setPassagerSpots(HashMap<Vector, Integer> sizes) {
 		this.passagerOffset = sizes;
 		this.hitbox = null;

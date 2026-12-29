@@ -32,6 +32,13 @@ public final class ChatPrompt implements Listener {
 		WAITING.put(player.getUniqueId(), answer);
 	}
 
+	/**
+	 * @return true if the player has to answer
+	 */
+	public static boolean isWaiting(@NotNull Player player) {
+		return WAITING.containsKey(player.getUniqueId());
+	}
+
 	@EventHandler(priority = EventPriority.LOWEST)
 	public void onChat(AsyncPlayerChatEvent e) {
 		Consumer<String> answer = WAITING.remove(e.getPlayer().getUniqueId());

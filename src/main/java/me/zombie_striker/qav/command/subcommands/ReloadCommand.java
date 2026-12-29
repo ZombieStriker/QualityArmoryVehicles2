@@ -33,6 +33,8 @@ public class ReloadCommand extends SubCommand {
         }
 
         long time = System.currentTimeMillis();
+        // The types of the vehicles are replaced
+        if (Main.editor != null) Main.editor.closeAll();
         QualityArmoryVehicles.getPlugin().initVals();
         Main.loadVehicles(true);
         sender.sendMessage(Main.prefix + MessagesConfig.COMMANDMESSAGES_RELOAD.replace("%time%", String.valueOf(System.currentTimeMillis() - time)));

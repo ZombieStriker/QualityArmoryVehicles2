@@ -86,7 +86,8 @@ public final class Glyphs {
 		SMALL(0xE817),
 		STATION(0xE957),
 		RACE(0xE959),
-		RACE_ADMIN(0xE95A);
+		RACE_ADMIN(0xE95A),
+		EDITOR(0xE95B);
 
 		private final char character;
 
