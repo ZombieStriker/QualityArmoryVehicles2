@@ -79,6 +79,7 @@ public class MessagesConfig {
 	public static String STATION_DONE = " &aDone!";
 	public static String STATION_STOPPED = " &cThe station has been removed.";
 	public static String STATION_MOVED = " &cThe vehicle left the station.";
+	public static String STATION_PRICE_CHANGED = " &cThe price of the station has changed.";
 	public static String STATION_EMPTY = " &cOut of stock";
 	public static String STATION_RECEIPT = " &7Received &f%amount%&7 for &f$%price%";
 	public static String STATION_BUSY = " &cThe station is already in use.";
@@ -389,6 +390,7 @@ public class MessagesConfig {
 		STATION_DONE = a("Station.Done", STATION_DONE);
 		STATION_STOPPED = a("Station.Stopped", STATION_STOPPED);
 		STATION_MOVED = a("Station.Moved", STATION_MOVED);
+		STATION_PRICE_CHANGED = a("Station.PriceChanged", STATION_PRICE_CHANGED);
 		STATION_EMPTY = a("Station.Empty", STATION_EMPTY);
 		STATION_RECEIPT = a("Station.Receipt", STATION_RECEIPT);
 		STATION_BUSY = a("Station.Busy", STATION_BUSY);

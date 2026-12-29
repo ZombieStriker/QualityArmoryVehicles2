@@ -98,8 +98,9 @@ public class StationCommand extends SubCommand {
         }
         if (action.equals("create")) {
             Block block = player.getTargetBlock(null, 6);
-            if (block.getType() == Material.AIR || Main.stations.create(block.getRelative(0, 1, 0), player, type, null) == null)
+            if (block.getType() == Material.AIR || !StationManager.hasSpace(block.getRelative(0, 1, 0)))
                 player.sendMessage(Main.prefix + MessagesConfig.STATION_NO_SPACE);
+            else Main.stations.create(block.getRelative(0, 1, 0), player, type, null);
             return;
         }
 

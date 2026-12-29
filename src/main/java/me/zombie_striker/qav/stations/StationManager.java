@@ -12,6 +12,7 @@ import me.zombie_striker.qav.util.EffectUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.VehicleEntity;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.ConfigurationSection;
@@ -127,16 +128,13 @@ public final class StationManager implements Listener {
 	}
 
 	/**
-	 * Places a station in front of a player.
+	 * Places a station in front of a player, see {@link #hasSpace(Block)}.
 	 *
 	 * @param block the lower block
 	 * @param owner null for the stations of the server
-	 * @return null if there isn't enough space
 	 */
-	public @Nullable Station create(@NotNull Block block, @NotNull Player player, @NotNull StationType type, @Nullable Player owner) {
+	public @NotNull Station create(@NotNull Block block, @NotNull Player player, @NotNull StationType type, @Nullable Player owner) {
 		Block upper = block.getRelative(0, 1, 0);
-		if (!isReplaceable(block) || !isReplaceable(upper)) return null;
-
 		int yaw = Math.round(player.getLocation().getYaw() / 90f) * 90 + 180;
 		Station station = new Station(block, yaw, type, owner);
 		stations.put(station.getKey(), station);
@@ -147,6 +145,27 @@ public final class StationManager implements Listener {
 		updateDisplay(station);
 		markDirty();
 		return station;
+	}
+
+	/**
+	 * @return true if a station fits in a block and the one above it
+	 */
+	public static boolean hasSpace(@NotNull Block block) {
+		return isReplaceable(block) && isReplaceable(block.getRelative(0, 1, 0));
+	}
+
+	/**
+	 * Places both of the blocks with the permissions of the player.
+	 */
+	private static boolean placeBlocks(Player player, Block block, StationType type) {
+		BlockState replaced = block.getState();
+		Material lower = Station.getMaterial(type, false), upper = Station.getMaterial(type, true);
+		// Not the item of the station: QualityArmory doesn't let the players place the custom ones
+		if (!ProtectionHandler.place(player, block, lower, new ItemStack(lower))) return false;
+		if (ProtectionHandler.place(player, block.getRelative(0, 1, 0), upper, new ItemStack(upper))) return true;
+		replaced.update(true, false);
+		BlockCollisionUtil.invalidate(block.getLocation());
+		return false;
 	}
 
 	private static boolean isReplaceable(Block block) {
@@ -200,9 +219,11 @@ public final class StationManager implements Listener {
 
 	/**
 	 * Starts filling or repairing a vehicle.
+	 *
+	 * @param price the price of a unit accepted by the player
 	 */
-	public void sell(@NotNull Station station, @NotNull Player player, @NotNull VehicleEntity vehicle, int units) {
-		StationSale.start(this, station, player, vehicle, units);
+	public void sell(@NotNull Station station, @NotNull Player player, @NotNull VehicleEntity vehicle, int units, int price) {
+		StationSale.start(this, station, player, vehicle, units, price);
 	}
 
 	public boolean isBusy(@NotNull Station station) {
@@ -276,27 +297,21 @@ public final class StationManager implements Listener {
 		}
 
 		ItemStack item = e.getItem();
-		StationType type = item == null || e.getHand() != EquipmentSlot.HAND ? null : getStationType(item);
+		StationType type = item == null || e.getHand() != EquipmentSlot.HAND ? null : StationType.fromItem(item);
 		if (type == null) return;
 		e.setCancelled(true);
 		Block block = e.getClickedBlock().getRelative(e.getBlockFace());
-		if (!ProtectionHandler.canPlace(player, block.getLocation())) {
-			player.sendMessage(Main.prefix + MessagesConfig.STATION_PROTECTED);
-			return;
-		}
-		if (create(block, player, type, player) == null) {
+		if (!hasSpace(block)) {
 			player.sendMessage(Main.prefix + MessagesConfig.STATION_NO_SPACE);
 			return;
 		}
+		if (!placeBlocks(player, block, type)) {
+			player.sendMessage(Main.prefix + MessagesConfig.STATION_PROTECTED);
+			return;
+		}
+		create(block, player, type, player);
 		if (player.getGameMode() != GameMode.CREATIVE) item.setAmount(item.getAmount() - 1);
 		player.sendMessage(Main.prefix + MessagesConfig.STATION_PLACED);
-	}
-
-	private static @Nullable StationType getStationType(ItemStack item) {
-		for (StationType type : StationType.values()) {
-			if (type.createItem().isSimilar(item)) return type;
-		}
-		return null;
 	}
 
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

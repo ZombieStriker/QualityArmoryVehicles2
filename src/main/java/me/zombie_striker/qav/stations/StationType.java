@@ -1,13 +1,17 @@
 package me.zombie_striker.qav.stations;
 
 import com.cryptomorin.xseries.XMaterial;
+import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.fuel.FuelItemStack;
 import me.zombie_striker.qav.ItemFact;
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.MessagesConfig;
 import me.zombie_striker.qav.VehicleEntity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -134,8 +138,35 @@ public enum StationType {
 	 */
 	public @NotNull ItemStack createItem() {
 		String name = MessagesConfig.STATION_ITEM.replace("%station%", getName());
-		return Station.hasModels() ? ItemFact.a(Material.RABBIT_HIDE, modelId, name, MessagesConfig.STATION_ITEM_LORE)
+		ItemStack item = Station.hasModels() ? ItemFact.a(Material.RABBIT_HIDE, modelId, name, MessagesConfig.STATION_ITEM_LORE)
 				: ItemFact.a(getBlock(), name, MessagesConfig.STATION_ITEM_LORE);
+		try {
+			ItemMeta meta = item.getItemMeta();
+			meta.getPersistentDataContainer().set(key(), PersistentDataType.STRING, name());
+			item.setItemMeta(meta);
+		} catch (LinkageError ignored) { // Before 1.14
+		}
+		return item;
+	}
+
+	/**
+	 * The name and the model of the items can change with the config, so they are recognized by their data.
+	 *
+	 * @return the station placed by an item, null if it is something else
+	 */
+	public static @Nullable StationType fromItem(@NotNull ItemStack item) {
+		try {
+			ItemMeta meta = item.getItemMeta();
+			if (meta == null) return null;
+			return parse(meta.getPersistentDataContainer().getOrDefault(key(), PersistentDataType.STRING, ""));
+		} catch (LinkageError ignored) { // Before 1.14
+			for (StationType type : values()) if (type.createItem().isSimilar(item)) return type;
+			return null;
+		}
+	}
+
+	private static NamespacedKey key() {
+		return new NamespacedKey(QualityArmoryVehicles.getPlugin(), "station");
 	}
 
 	public static @Nullable StationType parse(@NotNull String name) {

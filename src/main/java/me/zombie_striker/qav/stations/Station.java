@@ -92,6 +92,11 @@ public final class Station {
 		return world == null ? null : new Location(world, x, y, z, yaw, 0);
 	}
 
+	static @NotNull Material getMaterial(@NotNull StationType type, boolean upper) {
+		if (hasModels()) return Material.BARRIER;
+		return upper ? type.getBlock() : Material.IRON_BLOCK;
+	}
+
 	/**
 	 * Places the blocks of the station if they are missing. They change with the availability of the models.
 	 */
@@ -100,8 +105,7 @@ public final class Station {
 		if (location == null) return;
 		Block lower = location.getBlock();
 		Block upper = lower.getRelative(0, 1, 0);
-		Material lowerType = hasModels() ? Material.BARRIER : Material.IRON_BLOCK;
-		Material upperType = hasModels() ? Material.BARRIER : type.getBlock();
+		Material lowerType = getMaterial(type, false), upperType = getMaterial(type, true);
 		if (lower.getType() != lowerType) lower.setType(lowerType);
 		if (upper.getType() != upperType) upper.setType(upperType);
 	}

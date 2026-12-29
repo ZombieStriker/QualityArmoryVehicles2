@@ -24,24 +24,27 @@ public final class StationSale {
 	private final Player player;
 	private final VehicleEntity vehicle;
 	private final int target;
+	/** The price of a unit accepted by the player */
+	private final int price;
 	private int delivered = 0;
 	private int paid = 0;
 	private int ticks = 0;
 	private volatile boolean cancelled = false;
 
-	private StationSale(StationManager manager, Station station, Player player, VehicleEntity vehicle, int target) {
+	private StationSale(StationManager manager, Station station, Player player, VehicleEntity vehicle, int target, int price) {
 		this.manager = manager;
 		this.station = station;
 		this.player = player;
 		this.vehicle = vehicle;
 		this.target = target;
+		this.price = price;
 	}
 
-	static void start(@NotNull StationManager manager, @NotNull Station station, @NotNull Player player, @NotNull VehicleEntity vehicle, int units) {
+	static void start(@NotNull StationManager manager, @NotNull Station station, @NotNull Player player, @NotNull VehicleEntity vehicle, int units, int price) {
 		Location location = station.getLocation();
-		if (location == null || units <= 0 || station.getSale() != null) return;
+		if (location == null || units <= 0 || station.getSale() != null || !manager.exists(station)) return;
 
-		StationSale sale = new StationSale(manager, station, player, vehicle, units);
+		StationSale sale = new StationSale(manager, station, player, vehicle, units, EconHandler.isVault() ? price : 0);
 		station.setSale(sale);
 		EffectUtil.sound(location, "minecraft:block.iron_trapdoor.open", 0.8, 1.2);
 		SchedulerUtil.runAtMovingLocationTimer(location, () -> {
@@ -69,7 +72,7 @@ public final class StationSale {
 		StationType type = station.getType();
 		if (delivered >= target || type.getNeeded(vehicle) <= 0) return finish(location, MessagesConfig.STATION_DONE);
 
-		int price = EconHandler.isVault() ? station.getPrice() : 0;
+		if (EconHandler.isVault() && station.getPrice() != price) return finish(location, MessagesConfig.STATION_PRICE_CHANGED);
 		if (!EconHandler.hasEnough(price, player)) return finish(location, MessagesConfig.MESSAGE_NOT_ENOUGH_MONEY);
 		if (!station.sell(price)) return finish(location, MessagesConfig.STATION_EMPTY);
 		if (price > 0) EconHandler.pay(price, player);

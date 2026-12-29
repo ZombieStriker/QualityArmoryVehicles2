@@ -29,8 +29,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -41,6 +43,9 @@ public class AbstractTractor extends AbstractCar {
 	private static final Map<Material, Crop> CROPS = new HashMap<>();
 	private static final Map<Material, Crop> SEEDS = new HashMap<>();
 	private static final Map<UUID, Mode> MODES = new ConcurrentHashMap<>();
+	/** The blocks that could not be changed, e.g. protected. Checked again after a while. */
+	private static final Map<UUID, Set<Block>> SKIPPED = new ConcurrentHashMap<>();
+	private static final int SKIP_TICKS = 60;
 
 	static {
 		crop("WHEAT", "WHEAT_SEEDS", "FARMLAND");
@@ -96,12 +101,14 @@ public class AbstractTractor extends AbstractCar {
 	@Override
 	public void onRemove(@NotNull VehicleEntity ve) {
 		MODES.remove(ve.getVehicleUUID());
+		SKIPPED.remove(ve.getVehicleUUID());
 	}
 
 	@Override
 	public void tick(VehicleEntity ve) {
 		super.tick(ve);
 		if (ve.isInvalid() || ve.getModelEntities().isEmpty()) return;
+		if (ve.getDriverSeat().getTicksLived() % SKIP_TICKS == 0) SKIPPED.remove(ve.getVehicleUUID());
 
 		Mode mode = getMode(ve);
 		Entity driver = ve.getDriver();
@@ -124,8 +131,10 @@ public class AbstractTractor extends AbstractCar {
 	}
 
 	private boolean work(VehicleEntity ve, Player driver, Mode mode, Block block) {
+		Set<Block> skipped = SKIPPED.get(ve.getVehicleUUID());
+		if (skipped != null && skipped.contains(block)) return false;
 		Block ground = block.getRelative(0, -1, 0);
-		if (mode == Mode.PLOW) return plow(driver, block, ground);
+		if (mode == Mode.PLOW) return plow(ve, driver, block, ground);
 
 		Material type = block.getType();
 		try {
@@ -151,39 +160,63 @@ public class AbstractTractor extends AbstractCar {
 		}
 	}
 
-	private boolean plow(Player driver, Block block, Block ground) {
+	/**
+	 * Doesn't ask again for a protected block at every tick, the other plugins may send a message every time.
+	 */
+	private static boolean skip(VehicleEntity ve, Block block) {
+		SKIPPED.computeIfAbsent(ve.getVehicleUUID(), key -> new HashSet<>()).add(block);
+		return false;
+	}
+
+	private boolean plow(VehicleEntity ve, Player driver, Block block, Block ground) {
 		String name = ground.getType().name();
 		if (!name.equals("DIRT") && !name.equals("GRASS_BLOCK") && !name.equals("GRASS") && !name.equals("DIRT_PATH")) return false;
 		if (block.getType().isSolid() || block.isLiquid()) return false;
 		Material farmland = Material.getMaterial("FARMLAND");
 		if (farmland == null) farmland = Material.getMaterial("SOIL");
-		if (farmland == null || !ProtectionHandler.canRemove(driver, ground.getLocation()) || !ProtectionHandler.canPlace(driver, ground.getLocation())) return false;
+		if (farmland == null) return false;
+		if (!ProtectionHandler.canRemove(driver, ground.getLocation()) || !ProtectionHandler.canPlace(driver, ground.getLocation())) return skip(ve, block);
 		// Grass and flowers
 		if (!isAir(block.getType())) {
-			if (!canBreak(driver, block)) return false;
+			if (breakBlock(driver, block) == null) return skip(ve, block);
 			block.setType(Material.AIR);
 		}
-		EffectUtil.blockParticles(block.getLocation().add(0.5, 0.1, 0.5), ground.getType(), 6, 0.3);
-		ground.setType(farmland);
+		Material plowed = ground.getType();
+		if (!ProtectionHandler.place(driver, ground, farmland, new ItemStack(Material.DIRT))) return skip(ve, block);
+		EffectUtil.blockParticles(block.getLocation().add(0.5, 0.1, 0.5), plowed, 6, 0.3);
 		BlockCollisionUtil.invalidate(ground.getLocation());
 		return true;
 	}
 
 	/**
 	 * Lets the protection and logging plugins know about the block.
+	 *
+	 * @return null if the block can't be broken
 	 */
-	private static boolean canBreak(Player driver, Block block) {
-		if (!ProtectionHandler.canRemove(driver, block.getLocation())) return false;
+	private static @Nullable BlockBreakEvent breakBlock(Player driver, Block block) {
+		if (!ProtectionHandler.canRemove(driver, block.getLocation())) return null;
 		BlockBreakEvent event = new BlockBreakEvent(block, driver);
 		event.setExpToDrop(0);
 		Bukkit.getPluginManager().callEvent(event);
-		return !event.isCancelled();
+		return event.isCancelled() ? null : event;
+	}
+
+	/**
+	 * @return false if another plugin gives its own drops
+	 */
+	private static boolean hasDrops(BlockBreakEvent event) {
+		try {
+			return event.isDropItems();
+		} catch (Error ignored) { // Before 1.12
+			return true;
+		}
 	}
 
 	private boolean harvest(VehicleEntity ve, Player driver, Block block, @Nullable Crop crop) {
-		if (!canBreak(driver, block)) return false;
+		BlockBreakEvent event = breakBlock(driver, block);
+		if (event == null) return skip(ve, block);
 
-		List<ItemStack> drops = new ArrayList<>(block.getDrops());
+		List<ItemStack> drops = hasDrops(event) ? new ArrayList<>(block.getDrops()) : new ArrayList<>();
 		EffectUtil.blockParticles(block.getLocation().add(0.5, 0.5, 0.5), block.getType(), 8, 0.3);
 		block.setType(Material.AIR);
 		BlockCollisionUtil.invalidate(block.getLocation());
@@ -204,10 +237,9 @@ public class AbstractTractor extends AbstractCar {
 		for (ItemStack item : ve.getTrunk().getContents()) {
 			Crop crop = item == null ? null : SEEDS.get(item.getType());
 			if (crop == null || crop.ground != ground.getType()) continue;
-			if (!ProtectionHandler.canPlace(driver, block.getLocation())) return false;
+			if (!ProtectionHandler.place(driver, block, crop.block, new ItemStack(crop.seed))) return skip(ve, block);
 			boolean free = !requireSeeds || (driver.getGameMode() == GameMode.CREATIVE && Main.bypassCoalInCreative);
-			if (!free && !take(ve.getTrunk(), crop.seed)) continue;
-			block.setType(crop.block);
+			if (!free) take(ve.getTrunk(), crop.seed);
 			return true;
 		}
 		return false;

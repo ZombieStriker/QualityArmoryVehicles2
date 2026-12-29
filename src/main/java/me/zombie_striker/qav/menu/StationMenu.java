@@ -61,6 +61,7 @@ public class StationMenu extends Menu {
         StationType type = station.getType();
         MenuIcon icon = type == StationType.FUEL ? MenuIcon.PUMP : MenuIcon.HEALTH;
         int needed = type.getNeeded(ve);
+        int price = station.getPrice();
         double level = type.getLevel(ve);
         String gauge = VehicleStats.bar(level, type == StationType.FUEL ? ChatColor.GOLD : ChatColor.GREEN)
                 + " " + ChatColor.WHITE + Math.round(level * 100) + "%";
@@ -73,16 +74,28 @@ public class StationMenu extends Menu {
             int units = Math.max(1, (int) Math.ceil(needed * PARTS[i]));
             List<String> lore = new ArrayList<>();
             lore.add(gauge);
-            if (EconHandler.isVault()) lore.add(MessagesConfig.ICONLORE_COST + units * (long) station.getPrice());
+            if (EconHandler.isVault()) lore.add(MessagesConfig.ICONLORE_COST + units * (long) price);
             if (station.getStock() < units) lore.add(ChatColor.RED + MessagesConfig.STATION_STOCK.replace("%stock%", station.getStock() + type.getUnit()));
             ItemStack button = icon.item(player, MessagesConfig.STATION_BUY.replace("%amount%", units + type.getUnit()), lore);
             button.setAmount(i + 1);
-            this.setItem(SLOTS[i], new GuiItem(button, e -> buy(ve, units)));
+            this.setItem(SLOTS[i], new GuiItem(button, e -> buy(ve, units, price)));
         }
     }
 
-    private void buy(VehicleEntity ve, int units) {
-        if (!EconHandler.hasEnough(station.getPrice(), player)) {
+    private void buy(VehicleEntity ve, int units, int price) {
+        if (!manager.exists(station)) {
+            player.sendMessage(Main.prefix + MessagesConfig.STATION_STOPPED);
+            deny();
+            this.close(player);
+            return;
+        }
+        if (EconHandler.isVault() && station.getPrice() != price) {
+            player.sendMessage(Main.prefix + MessagesConfig.STATION_PRICE_CHANGED);
+            deny();
+            refresh();
+            return;
+        }
+        if (!EconHandler.hasEnough(price, player)) {
             player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_NOT_ENOUGH_MONEY);
             deny();
             return;
@@ -99,6 +112,6 @@ public class StationMenu extends Menu {
         }
         click();
         this.close(player);
-        if (!ve.isInvalid()) manager.sell(station, player, ve, units);
+        if (!ve.isInvalid()) manager.sell(station, player, ve, units, price);
     }
 }
