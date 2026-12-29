@@ -114,14 +114,36 @@ public class VehicleEntity implements ConfigurationSerializable {
 	 * @return the vehicle as it is kept in the garage
 	 */
 	public @NotNull UnlockedVehicle toUnlockedVehicle(boolean items) {
-		Map<String, Object> data = serialize();
-		for (String key : Arrays.asList("loc", "angle", "owner", "hitched", "attachments", "trackAutomatic", "fuels", "inventory"))
-			data.remove(key);
+		Map<String, Object> data = saveState();
 		if (items) {
 			if (fuels != null) data.put("fuels", copy(fuels.getContents()));
-			if (inventory != null) data.put("inventory", copy(inventory.getContents()));
+			data.put("inventory", copy(getTrunk().getContents()));
 		}
 		return new UnlockedVehicle(vehicleUUID, vehicleType, health, true, data);
+	}
+
+	/**
+	 * Saves what a vehicle keeps both in the world and in the garage, see {@link #loadState(Map)}. What is only needed
+	 * while it is spawned goes in {@link #serialize()}. The items are added by the callers, only some of them copy them.
+	 */
+	private @NotNull Map<String, Object> saveState() {
+		Map<String, Object> data = new HashMap<>();
+		data.put("uuid", vehicleUUID.toString());
+		if (vehicleType != null)
+			data.put("type", vehicleType.getName());
+		data.put("health", health);
+		data.put("fuel", fuel);
+
+		List<String> whitelist = new ArrayList<>();
+		for (UUID uuid : getWhiteList()) {
+			whitelist.add(uuid.toString());
+		}
+		data.put("whitelist", whitelist);
+		data.put("allowsPassagers", allowsPassagers);
+		Map<String, Object> properties = this.properties.serialize();
+		if (!properties.isEmpty())
+			data.put("properties", properties);
+		return data;
 	}
 
 	/**
@@ -246,33 +268,18 @@ public class VehicleEntity implements ConfigurationSerializable {
 
 	@Override
 	public Map<String, Object> serialize() {
-		HashMap<String, Object> data = new HashMap<>();
-		data.put("uuid", vehicleUUID.toString());
-		if(driverseat!=null)
-		data.put("loc", getDriverSeat().getLocation());
-		data.put("fuel", fuel);
+		Map<String, Object> data = saveState();
+		if (driverseat != null)
+			data.put("loc", getDriverSeat().getLocation());
 		if (fuels != null)
 			data.put("fuels", fuels.getContents());
 		if (getTrunk() != null)
 			data.put("inventory", getTrunk().getContents());
-		if(vehicleType!=null)
-		data.put("type", vehicleType.getName());
 		if (owner != null)
 			data.put("owner", owner.toString());
-		data.put("health", health);
 		data.put("angle", getAngleRotation());
-
-		List<String> whitelist = new ArrayList<>();
-		for (UUID uuid : getWhiteList()) {
-			whitelist.add(uuid.toString());
-		}
-		data.put("whitelist", whitelist);
-		data.put("allowsPassagers", allowsPassagers);
 		if (trackAutomatic)
 			data.put("trackAutomatic", true);
-		Map<String, Object> properties = this.properties.serialize();
-		if (!properties.isEmpty())
-			data.put("properties", properties);
 
 		if (!hitchedAnimals.isEmpty()) {
 			List<String> hitched = new ArrayList<>();
