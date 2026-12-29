@@ -293,7 +293,7 @@ public class QAVListener implements Listener {
      * Lets the mechanics tune the vehicles they can't drive.
      */
     private static boolean openTuning(Player player, VehicleEntity ve) {
-        if (ve.allowUserDriver(player.getUniqueId()) || !TuningMenu.canUse(player)) return false;
+        if (ve.allowUserDriver(player.getUniqueId()) || !TuningMenu.canUse(player, ve)) return false;
         new TuningMenu(player, new OverviewMenu(player, ve), ve).open();
         return true;
     }

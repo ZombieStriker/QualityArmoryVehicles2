@@ -34,10 +34,11 @@ public class TuningMenu extends Menu {
     }
 
     /**
-     * @return true if the player is a mechanic, that can also tune the vehicles of the others
+     * @return true if the player is a mechanic, that can also tune the vehicles of the others. The automatic trains and
+     * the previews are never saved, so they would lose their upgrades
      */
-    public static boolean canUse(@NotNull Player player) {
-        return Main.enableUpgrades && player.hasPermission(PermissionHandler.PERM_TUNING);
+    public static boolean canUse(@NotNull Player player, @NotNull VehicleEntity ve) {
+        return Main.enableUpgrades && !ve.isTrackAutomatic() && !ve.isDisplayOnly() && player.hasPermission(PermissionHandler.PERM_TUNING);
     }
 
     @Override

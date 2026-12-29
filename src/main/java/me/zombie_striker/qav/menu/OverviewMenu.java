@@ -72,8 +72,7 @@ public class OverviewMenu extends Menu {
             new PassengersMenu(player, ve).open();
         }));
 
-        if (Main.allowVehiclePickup && player.hasPermission(PermissionHandler.PERM_PICKUP)
-                && (ve.getOwner() == null || ve.getOwner().equals(player.getUniqueId()))) {
+        if (canPickup()) {
             boolean keepsItems = Main.enableGarage && Main.garageKeepTrunk;
             this.setItem(25, new GuiItem(MenuIcon.PICKUP.item(player, MessagesConfig.ICON_PICKUP, MessagesConfig.ICONLORE_PICKUP_OWNER,
                     keepsItems ? MessagesConfig.ICONLORE_PICKUP_GARAGE : MessagesConfig.ICONLORE_PICKUP_TRUNK), e -> pickup(keepsItems)));
@@ -84,7 +83,7 @@ public class OverviewMenu extends Menu {
      * Tuning and hitched animals
      */
     private void setupCustomization() {
-        if (Main.enableUpgrades && isOwner() && player.hasPermission(PermissionHandler.PERM_TUNING)) {
+        if (TuningMenu.canUse(player, ve)) {
             this.setItem(28, new GuiItem(MenuIcon.TUNING.item(player, MessagesConfig.ICON_TUNING, MessagesConfig.ICONLORE_TUNING), e -> {
                 click();
                 new TuningMenu(player, this, ve).open();
@@ -186,9 +185,15 @@ public class OverviewMenu extends Menu {
         return lore;
     }
 
+    private boolean canPickup() {
+        return Main.allowVehiclePickup && player.hasPermission(PermissionHandler.PERM_PICKUP)
+                && (ve.getOwner() == null || ve.getOwner().equals(player.getUniqueId()));
+    }
+
     private void pickup(boolean keepsItems) {
         this.close(player);
-        if (ve.isInvalid()) return;
+        // Someone else may have become the owner while the menu was open
+        if (ve.isInvalid() || !canPickup()) return;
         if (ve.getDriverSeat().getPassenger() != null) {
             player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_CannotPickupWhileInVehicle);
             deny();
