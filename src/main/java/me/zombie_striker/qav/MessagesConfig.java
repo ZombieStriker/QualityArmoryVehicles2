@@ -131,7 +131,7 @@ public class MessagesConfig {
 	public static String RACE_RESULT = "&6%position% &f%player% &8(%vehicle%&8) &7%time% %lap%";
 	public static String RACE_DNF = "&cDid not finish";
 	public static String RACE_PRIZE = " &aYou won $%amount%";
-	public static String RACE_NOT_READY = "&cThis race needs a checkpoint and a starting place";
+	public static String RACE_NOT_READY = "&cThis race needs a starting place and a checkpoint, or two checkpoints for more than one lap";
 	public static String RACE_NEED_VEHICLE = " &cYou must be driving a vehicle";
 	public static String RACE_WRONG_VEHICLE = " &cThis race is only for: &f%vehicle%";
 	public static String RACE_TOO_FAR = " &cGet closer to the start of the race";

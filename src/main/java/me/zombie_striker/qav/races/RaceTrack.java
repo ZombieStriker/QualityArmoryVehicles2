@@ -95,10 +95,10 @@ public final class RaceTrack {
 	}
 
 	/**
-	 * @return true if there is everything needed to race
+	 * @return true if there is everything needed to race. With a single checkpoint, a lap would only be crossing it again
 	 */
 	public boolean isReady() {
-		return !checkpoints.isEmpty() && !grid.isEmpty() && getWorld() != null;
+		return checkpoints.size() >= (laps > 1 ? 2 : 1) && !grid.isEmpty() && getWorld() != null;
 	}
 
 	/**
@@ -125,6 +125,13 @@ public final class RaceTrack {
 
 	public int getMinPlayers() {
 		return minPlayers;
+	}
+
+	/**
+	 * @return the players needed to start, never more than the starting places
+	 */
+	public int getNeededPlayers() {
+		return Math.min(minPlayers, Math.max(1, grid.size()));
 	}
 
 	public void setMinPlayers(int minPlayers) {

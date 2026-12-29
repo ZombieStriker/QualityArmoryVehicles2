@@ -130,12 +130,12 @@ public final class Race {
 	}
 
 	private void tickLobby() {
-		if (racers.size() < track.getMinPlayers()) ticks = 0;
+		if (racers.size() < track.getNeededPlayers()) ticks = 0;
 		int total = Main.raceLobbySeconds * 20, left = (total - ticks) / 20;
 		if (ticks % 10 == 0) {
-			String text = (racers.size() < track.getMinPlayers() ? MessagesConfig.RACE_BAR_WAITING : MessagesConfig.RACE_BAR_LOBBY)
+			String text = (racers.size() < track.getNeededPlayers() ? MessagesConfig.RACE_BAR_WAITING : MessagesConfig.RACE_BAR_LOBBY)
 					.replace("%race%", track.getName()).replace("%seconds%", String.valueOf(left)).replace("%players%", String.valueOf(racers.size()))
-					.replace("%max%", String.valueOf(track.getGrid().size())).replace("%min%", String.valueOf(track.getMinPlayers()));
+					.replace("%max%", String.valueOf(track.getGrid().size())).replace("%min%", String.valueOf(track.getNeededPlayers()));
 			for (BossBar bar : bars.values()) setBar(bar, text, 1 - ticks / (double) total);
 		}
 		if (ticks >= total) prepare();
@@ -157,7 +157,7 @@ public final class Race {
 			end();
 			return;
 		}
-		if (racers.size() < track.getMinPlayers()) {
+		if (racers.size() < track.getNeededPlayers()) {
 			ticks = 0;
 			return;
 		}
