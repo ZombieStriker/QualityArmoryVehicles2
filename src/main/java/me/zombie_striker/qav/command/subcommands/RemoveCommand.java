@@ -2,7 +2,6 @@ package me.zombie_striker.qav.command.subcommands;
 
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.MessagesConfig;
-import me.zombie_striker.qav.UnlockedVehicle;
 import me.zombie_striker.qav.VehicleEntity;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.command.QAVCommand;
@@ -16,7 +15,6 @@ import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -61,25 +59,7 @@ public class RemoveCommand extends SubCommand {
             entity.deconstruct(null, "Remove command");
         }
 
-        if (target == null)
-            Main.foliaLib.getScheduler().runAsync((task) -> {
-                List<File> files = QualityArmoryVehicles.getUnlockedVehiclesFiles();
-                for (File file : files) {
-                    List<UnlockedVehicle> unlockedVehicles = QualityArmoryVehicles.parseUnlockedVehicles(file);
-                    unlockedVehicles.removeIf(unlockedVehicle -> unlockedVehicle.getVehicleType().getName().equalsIgnoreCase(args[0]));
-
-                    QualityArmoryVehicles.setUnlockedVehicles(file, unlockedVehicles);
-                }
-            });
-        else {
-            Main.foliaLib.getScheduler().runAsync((task) -> {
-                File file = QualityArmoryVehicles.getUnlockedVehiclesFile(target);
-                List<UnlockedVehicle> unlockedVehicles = QualityArmoryVehicles.parseUnlockedVehicles(file);
-                unlockedVehicles.removeIf(unlockedVehicle -> unlockedVehicle.getVehicleType().getName().equalsIgnoreCase(args[0]));
-
-                QualityArmoryVehicles.setUnlockedVehicles(file, unlockedVehicles);
-            });
-        }
+        Main.foliaLib.getScheduler().runAsync(task -> QualityArmoryVehicles.removeUnlockedVehicles(target, args[0]));
     }
 
     @Override

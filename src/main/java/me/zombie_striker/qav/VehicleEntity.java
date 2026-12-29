@@ -13,6 +13,7 @@ import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.input.VehicleInput;
 import me.zombie_striker.qav.util.BlockCollisionUtil;
 import me.zombie_striker.qav.util.ExposeDebug;
+import me.zombie_striker.qav.util.HeadPoseUtil;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.util.VehicleUtils;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
@@ -22,7 +23,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
-import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -69,6 +69,9 @@ public class VehicleEntity implements ConfigurationSerializable {
 	private long ticksLived = 0;
 	// Written by the thread owning the vehicle, read by the autosave
 	private volatile Map<String, Object> snapshot = null;
+	// Folia: waiting for the chunk to be loaded
+	private volatile boolean loading = false;
+	private VehicleProperties properties = new VehicleProperties();
 
 	public VehicleEntity(AbstractVehicle vehicleType, Location location, UUID owner) {
 		this.vehicleType = vehicleType;
@@ -83,6 +86,89 @@ public class VehicleEntity implements ConfigurationSerializable {
 
 		Main.vehicles.add(this);
 		Main.markVehiclesDirty();
+	}
+
+	/**
+	 * Restores a vehicle picked up before. Must be called before {@link #spawn()}.
+	 */
+	public void restore(@NotNull UnlockedVehicle vehicle) {
+		// The same vehicle can't be spawned twice, e.g. with an item cloned in creative
+		if (Main.vehicles.stream().noneMatch(ve -> ve.vehicleUUID.equals(vehicle.getId())))
+			vehicleUUID = vehicle.getId();
+		// A destroyed vehicle can't be stored: older versions may have saved it without health
+		if (vehicle.getHealth() > 0)
+			health = Math.min(vehicle.getHealth(), vehicleType.getMaxHealth());
+
+		Map<String, Object> data = vehicle.getData();
+		if (data.get("whitelist") instanceof List) {
+			for (Object entry : (List<?>) data.get("whitelist")) {
+				UUID uuid = UUID.fromString(String.valueOf(entry));
+				if (!whitelist.contains(uuid)) whitelist.add(uuid);
+			}
+		}
+		loadState(data);
+	}
+
+	/**
+	 * @param items false to leave out the trunk and the fuel tank
+	 * @return the vehicle as it is kept in the garage
+	 */
+	public @NotNull UnlockedVehicle toUnlockedVehicle(boolean items) {
+		Map<String, Object> data = saveState();
+		if (items) {
+			if (fuels != null) data.put("fuels", copy(fuels.getContents()));
+			data.put("inventory", copy(getTrunk().getContents()));
+		}
+		return new UnlockedVehicle(vehicleUUID, vehicleType, health, true, data);
+	}
+
+	/**
+	 * Saves what a vehicle keeps both in the world and in the garage, see {@link #loadState(Map)}. What is only needed
+	 * while it is spawned goes in {@link #serialize()}. The items are added by the callers, only some of them copy them.
+	 */
+	private @NotNull Map<String, Object> saveState() {
+		Map<String, Object> data = new HashMap<>();
+		data.put("uuid", vehicleUUID.toString());
+		if (vehicleType != null)
+			data.put("type", vehicleType.getName());
+		data.put("health", health);
+		data.put("fuel", fuel);
+
+		List<String> whitelist = new ArrayList<>();
+		for (UUID uuid : getWhiteList()) {
+			whitelist.add(uuid.toString());
+		}
+		data.put("whitelist", whitelist);
+		data.put("allowsPassagers", allowsPassagers);
+		Map<String, Object> properties = this.properties.serialize();
+		if (!properties.isEmpty())
+			data.put("properties", properties);
+		return data;
+	}
+
+	/**
+	 * Loads what a vehicle keeps both in the world and in the garage
+	 */
+	@SuppressWarnings("unchecked")
+	private void loadState(@NotNull Map<String, Object> data) {
+		if (data.get("fuel") instanceof Number) fuel = ((Number) data.get("fuel")).intValue();
+		if (data.get("fuels") instanceof List)
+			setContents(getFuels(), (List<ItemStack>) data.get("fuels"));
+		if (data.get("inventory") instanceof List) {
+			List<ItemStack> items = (List<ItemStack>) data.get("inventory");
+			// The trunk may have been bigger when it was saved
+			if (items.size() > getTrunk().getSize())
+				inventory = Bukkit.createInventory(null, Math.min(54, (items.size() + 8) / 9 * 9));
+			setContents(getTrunk(), items);
+		}
+		allowsPassagers = (boolean) data.getOrDefault("allowsPassagers", false);
+		properties = new VehicleProperties(data.get("properties") instanceof Map ? (Map<?, ?>) data.get("properties") : null);
+	}
+
+	private static void setContents(@NotNull Inventory inventory, @NotNull List<ItemStack> items) {
+		for (int i = 0; i < Math.min(items.size(), inventory.getSize()); i++) {
+			inventory.setItem(i, items.get(i));
+		}
 	}
 
 	public VehicleEntity(Map<String, Object> data) {
@@ -102,19 +188,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 		if (data.containsKey("owner"))
 			owner = Main.onlyPublicVehicles ? null : UUID.fromString((String) data.get("owner"));
 
-		fuel = (int) data.get("fuel");
-		if(data.containsKey("fuels")) {
-			ArrayList<ItemStack> items = (ArrayList<ItemStack>) data.get("fuels");
-
-			getFuels().setContents(items.toArray(new ItemStack[0]));
-		}
-		if(data.containsKey("inventory")) {
-			ArrayList<ItemStack> items = (ArrayList<ItemStack>) data.get("inventory");
-
-			getTrunk().setContents(items.toArray(new ItemStack[0]));
-		}
-
-		health = (double) data.get("health");
+		loadState(data);
+		health = ((Number) data.get("health")).doubleValue();
 
 		boundingBox = new BoundingBox(loc, vehicleType.getWidthRadius(), vehicleType.getHeight());
 
@@ -123,8 +198,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 			this.whitelist.add(UUID.fromString(string));
 		}
 
-		allowsPassagers = (boolean) data.getOrDefault("allowsPassagers", false);
-		rotation = (double) data.get("angle");
+		setAngle(((Number) data.get("angle")).doubleValue());
 
 		if (data.containsKey("hitched")) {
 			for (String entry : (List<String>) data.get("hitched")) {
@@ -152,6 +226,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 
 		if (SchedulerUtil.isFolia()) {
 			// Entities can only be accessed from the region owning them, so spawn/find them there
+			loading = true;
 			SchedulerUtil.scheduler().runAtLocation(loc, task -> loadOnFolia(loc, 0));
 		} else {
 			this.spawnOrFind(loc);
@@ -186,34 +261,23 @@ public class VehicleEntity implements ConfigurationSerializable {
 			if (!Main.vehicles.contains(this))
 				Main.vehicles.add(this);
 		} finally {
+			loading = false;
 			chunk.removePluginChunkTicket(QualityArmoryVehicles.getPlugin());
 		}
 	}
 
 	@Override
 	public Map<String, Object> serialize() {
-		HashMap<String, Object> data = new HashMap<>();
-		data.put("uuid", vehicleUUID.toString());
-		if(driverseat!=null)
-		data.put("loc", getDriverSeat().getLocation());
-		data.put("fuel", fuel);
+		Map<String, Object> data = saveState();
+		if (driverseat != null)
+			data.put("loc", getDriverSeat().getLocation());
 		if (fuels != null)
 			data.put("fuels", fuels.getContents());
 		if (getTrunk() != null)
 			data.put("inventory", getTrunk().getContents());
-		if(vehicleType!=null)
-		data.put("type", vehicleType.getName());
 		if (owner != null)
 			data.put("owner", owner.toString());
-		data.put("health", health);
 		data.put("angle", getAngleRotation());
-
-		List<String> whitelist = new ArrayList<>();
-		for (UUID uuid : getWhiteList()) {
-			whitelist.add(uuid.toString());
-		}
-		data.put("whitelist", whitelist);
-		data.put("allowsPassagers", allowsPassagers);
 		if (trackAutomatic)
 			data.put("trackAutomatic", true);
 
@@ -242,9 +306,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 	public void updateSnapshot() {
 		if (vehicleType == null || driverseat == null) return;
 
-		Map<String, Object> data = new LinkedHashMap<>();
-		data.put(ConfigurationSerialization.SERIALIZED_TYPE_KEY, ConfigurationSerialization.getAlias(VehicleEntity.class));
-		data.putAll(serialize());
+		Map<String, Object> data = new LinkedHashMap<>(serialize());
 		data.computeIfPresent("fuels", (key, items) -> copy((ItemStack[]) items));
 		data.computeIfPresent("inventory", (key, items) -> copy((ItemStack[]) items));
 		snapshot = data;
@@ -343,6 +405,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 		if (driverseat == null) {
 			this.spawn();
 		} else {
+			// The entities found may have been saved before the last turn
+			if (!modelParts.isEmpty()) HeadPoseUtil.setHeadPoseUsingReflection(this);
 			spawnAttachments();
 		}
 	}
@@ -455,6 +519,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 			this.driverseat = model;
 		}
 
+		// The model only turns with its head pose. Must be set before the attachments, they copy it.
+		HeadPoseUtil.setHeadPoseUsingReflection(this);
 		spawnAttachments();
 
 		ModelEngineHook.createModel(this);
@@ -474,6 +540,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 		if (!modelParts.isEmpty() || driverseat != null) {
 			boundingBox.setLocation((modelParts.isEmpty() ? driverseat : getModelEntity()).getLocation());
 		}
+		properties.addDistance(Math.abs(speed));
 		HitboxEntities.update(this);
 		HitboxVisualizer.tick(this, ticksLived);
 		if (snapshot == null || ticksLived % SNAPSHOT_INTERVAL == 0)
@@ -580,6 +647,20 @@ public class VehicleEntity implements ConfigurationSerializable {
 		return attachmentStates.computeIfAbsent(index, i -> new AttachmentState());
 	}
 
+
+	/**
+	 * @return what makes this vehicle different from the others of the same type
+	 */
+	public @NotNull VehicleProperties getProperties() {
+		return properties;
+	}
+
+	/**
+	 * @return true if the vehicle is going to be spawned when its chunk is ready (only on Folia)
+	 */
+	public boolean isLoading() {
+		return loading;
+	}
 
 	public List<ArmorStand> getModelEntities() {
 		return modelParts;

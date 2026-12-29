@@ -4,11 +4,15 @@ import dev.triumphteam.gui.guis.GuiItem;
 import me.zombie_striker.qav.*;
 import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.perms.PermissionHandler;
+import me.zombie_striker.qav.util.VehicleItemData;
 import me.zombie_striker.qav.util.VehicleUtils;
 import me.zombie_striker.qav.vehicles.AbstractVehicle;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
 import java.util.List;
 
 public class GarageMenu extends Menu {
@@ -25,85 +29,50 @@ public class GarageMenu extends Menu {
 
         final List<UnlockedVehicle> list = QualityArmoryVehicles.unlockedVehicles(target);
         for (UnlockedVehicle uv : list) {
-            this.addItem(new GuiItem(ItemFact.getItem(uv.getVehicleType()), (e) -> {
-                Main.DEBUG("Open Garage");
+            AbstractVehicle type = uv.getVehicleType();
+            // The type may have been removed from the server
+            if (type == null || !uv.isInGarage()) continue;
 
-                if (!Main.enableGarage) {
-                    e.getWhoClicked().getInventory().addItem(e.getCurrentItem());
-                    e.getWhoClicked().closeInventory();
-                    e.getWhoClicked().sendMessage("Something went wrong with the garage. Only the plugin should be allowed to add items to the garage.");
-                    return;
-                }
+            this.addItem(new GuiItem(VehicleItemData.write(ItemFact.getItem(type), uv), (e) -> takeOut(uv, type)));
+        }
 
-                AbstractVehicle ab = QualityArmoryVehicles.getVehicleByItem(e.getCurrentItem());
-
-                if (Main.requirePermissionToDrive) {
-                    if (!PermissionHandler.canDrive(player, ab)) {
-                        e.getWhoClicked().sendMessage(Main.prefix + MessagesConfig.MESSAGE_NO_PERM_DRIVE);
-                        Main.DEBUG("Cannot drive because player does not have permission");
-                        return;
-                    }
-                }
-
-
-                int inUse = 0;
-                for (VehicleEntity ve : QualityArmoryVehicles.getOwnedVehicles(target.getUniqueId())) {
-                    if (ve != null)
-                        if (ve.getDriverSeat() != null && ve.getModelEntity() != null)
-                            if (ve.getType() == ab)
-                                inUse++;
-                }
-                int amountHas = 0;
-                for (UnlockedVehicle alllist : list)
-                    if (alllist.getVehicleType() == ab)
-                        amountHas++;
-
-                UnlockedVehicle unlockedVehicle = QualityArmoryVehicles.findUnlockedVehicle(player, ab);
-                if (!unlockedVehicle.isInGarage()) {
-                    e.getWhoClicked().closeInventory();
-                    QualityArmoryVehicles.removeUnlockedVehicle(target, unlockedVehicle);
-                    Main.vehicles
-                            .stream()
-                            .filter((entity) -> target.getUniqueId().equals(entity.getOwner()))
-                            .filter((entity) -> entity.getType().getName().equals(unlockedVehicle.getVehicleType().getName()))
-                            .findFirst()
-                            .ifPresent((ve) -> VehicleUtils.callback(ve, target, "Garage callback"));
-                    return;
-                }
-
-                if (Main.enableVehicleLimiter
-                        && QualityArmoryVehicles.getOwnedVehicles(target.getUniqueId())
-                        .size() >= PermissionHandler.getMaxOwnVehicles(target)) {
-                    e.getWhoClicked().sendMessage(Main.prefix + MessagesConfig.MESSAGE_TOO_MANY_VEHICLES);
-                    e.getWhoClicked().closeInventory();
-
-                    return;
-                }
-
-                if (inUse >= amountHas) {
-                    e.getWhoClicked().sendMessage(Main.prefix + MessagesConfig.MESSAGE_TOO_MANY_VEHICLES_Type);
-                    Main.DEBUG("Player has too many vehicles.");
-                    return;
-                }
-
-                VehicleEntity ve = QualityArmoryVehicles.spawnVehicle(unlockedVehicle, (Player) e.getWhoClicked());
-                if (ve == null)
-                    return;
-                if (!Main.enableGarageCallback)
-                    QualityArmoryVehicles.removeUnlockedVehicle(target, unlockedVehicle);
-                else {
-                    QualityArmoryVehicles.removeUnlockedVehicle(target, unlockedVehicle);
-                    unlockedVehicle.setInGarage(false);
-                    QualityArmoryVehicles.addUnlockedVehicle(target, unlockedVehicle);
-                }
-
-                if (Main.garageFuel)
-                    ve.setFuel(500 * 64);
-                ve.getDriverSeat().setPassenger(e.getWhoClicked());
-                Main.DEBUG("Set as passager and added fuel");
-
-                e.getWhoClicked().closeInventory();
+        if (!Main.enableGarageCallback) return;
+        for (VehicleEntity ve : QualityArmoryVehicles.getOwnedVehicles(target.getUniqueId())) {
+            ItemStack item = ItemFact.getItem(ve.getType());
+            ItemMeta meta = item.getItemMeta();
+            meta.setLore(Collections.singletonList(MessagesConfig.ICONLORE_GARAGE_CALLBACK));
+            item.setItemMeta(meta);
+            this.addItem(new GuiItem(item, (e) -> {
+                this.close(player);
+                if (!ve.isInvalid()) VehicleUtils.callback(ve, target, "Garage callback");
             }));
         }
+    }
+
+    private void takeOut(@NotNull UnlockedVehicle vehicle, @NotNull AbstractVehicle type) {
+        if (!Main.enableGarage) return;
+
+        if (Main.requirePermissionToDrive && !PermissionHandler.canDrive(player, type)) {
+            player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_NO_PERM_DRIVE);
+            return;
+        }
+
+        if (Main.enableVehicleLimiter && QualityArmoryVehicles.getOwnedVehicles(target.getUniqueId()).size() >= PermissionHandler.getMaxOwnVehicles(target)) {
+            player.sendMessage(Main.prefix + MessagesConfig.MESSAGE_TOO_MANY_VEHICLES);
+            this.close(player);
+            return;
+        }
+
+        // Clicked twice, or taken from another menu
+        if (!QualityArmoryVehicles.unlockedVehicles(target).contains(vehicle)) return;
+
+        VehicleEntity ve = QualityArmoryVehicles.spawnVehicle(vehicle, player);
+        if (ve == null) return;
+
+        QualityArmoryVehicles.removeUnlockedVehicle(target, vehicle);
+        if (Main.garageFuel)
+            ve.setFuel(500 * 64);
+        this.close(player);
+        ve.getDriverSeat().setPassenger(player);
     }
 }

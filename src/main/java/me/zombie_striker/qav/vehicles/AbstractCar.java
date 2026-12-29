@@ -2,7 +2,6 @@ package me.zombie_striker.qav.vehicles;
 
 import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.VehicleEntity;
-import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.api.events.VehicleChangeSpeedEvent;
 import me.zombie_striker.qav.api.events.VehicleTurnEvent;
 import me.zombie_striker.qav.util.HeadPoseUtil;
@@ -104,9 +103,6 @@ public class AbstractCar extends AbstractVehicle {
 		basicDirections(vehicleEntity,canJump(),false);
 		if(Main.destroyOnWater && vehicleEntity.isSubmerged()){
 			vehicleEntity.deconstruct(null,"UnderWater");
-			if (Main.enableGarage && vehicleEntity.getOwner() != null) {
-				QualityArmoryVehicles.removeUnlockedVehicle(Bukkit.getOfflinePlayer(vehicleEntity.getOwner()), vehicleEntity.getType());
-			}
 		}
 	}
 
