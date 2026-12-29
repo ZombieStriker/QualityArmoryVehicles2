@@ -594,6 +594,7 @@ public class VehicleEntity implements ConfigurationSerializable {
 	public void handleInput(@NotNull List<VehicleInput> inputs, @NotNull Player player) {
 		Integer seat = getSeatIndex(player.getVehicle());
 		if (seat == null) return;
+		if (Main.races != null && Main.races.isFrozen(this)) return;
 
 		if (seat == Attachment.DRIVER_SEAT) {
 			EnumSet<VehicleAction> actions = EnumSet.noneOf(VehicleAction.class);

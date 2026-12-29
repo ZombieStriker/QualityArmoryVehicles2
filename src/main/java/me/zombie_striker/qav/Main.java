@@ -33,6 +33,7 @@ import me.zombie_striker.qav.premium.PremiumHandler;
 import me.zombie_striker.qav.qamini.EconHandler;
 import me.zombie_striker.qav.qamini.ParticleHandlers;
 import me.zombie_striker.qav.qamini.QAMini;
+import me.zombie_striker.qav.races.RaceManager;
 import me.zombie_striker.qav.render.ModelDisplays;
 import me.zombie_striker.qav.stations.StationManager;
 import me.zombie_striker.qav.storage.VehicleRepository;
@@ -144,6 +145,14 @@ public class Main extends JavaPlugin {
 	public static boolean modernPlaneMovements = true;
 	/** Draw the models with display entities on 1.19.4+ */
 	public static boolean smoothModels = true;
+	/** Null if the races are disabled */
+	public static RaceManager races;
+	public static int raceLobbySeconds = 20;
+	/** How long the others can race after the first one finishes */
+	public static int raceFinishSeconds = 60;
+	public static boolean raceAnnounce = true;
+	/** The parts of the prize, from the first place */
+	public static List<Integer> raceShares = Arrays.asList(60, 30, 10);
 	/** Null if the stations are disabled */
 	public static StationManager stations;
 	public static double stationRange = 8;
@@ -342,6 +351,10 @@ public class Main extends JavaPlugin {
 			stations = new StationManager(this);
 			stations.enable();
 		}
+		if ((boolean) a("races.enabled", true)) {
+			races = new RaceManager(this);
+			races.enable();
+		}
 
 		int loaded = 0;
 		for (VehicleEntity ve : vehicleStorage.loadSpawned()) {
@@ -406,6 +419,11 @@ public class Main extends JavaPlugin {
 
 		if (trainAssignController != null) {
 			trainAssignController.shutdown();
+		}
+
+		if (races != null) {
+			races.disable();
+			races = null;
 		}
 
 		if (stations != null) {
@@ -568,6 +586,10 @@ public class Main extends JavaPlugin {
 		enableTrunks = (boolean) a("enable_VehiclesHaveTrunks", enableTrunks);
 		drillMaxHardness = ((Number) a("drills.maxHardness", drillMaxHardness)).doubleValue();
 		drillBlacklist = new HashSet<>((List<String>) a("drills.blacklistedBlocks", Arrays.asList("SPAWNER", "MOB_SPAWNER", "BEACON")));
+		raceLobbySeconds = Math.max(3, ((Number) a("races.lobbySeconds", raceLobbySeconds)).intValue());
+		raceFinishSeconds = ((Number) a("races.finishSeconds", raceFinishSeconds)).intValue();
+		raceAnnounce = (boolean) a("races.announce", raceAnnounce);
+		raceShares = (List<Integer>) a("races.prizeShares", raceShares);
 		stationRange = ((Number) a("stations.range", stationRange)).doubleValue();
 		stationFuelPrice = ((Number) a("stations.fuel.price", stationFuelPrice)).intValue();
 		stationFuelNozzle = (boolean) a("stations.fuel.nozzle", stationFuelNozzle);
