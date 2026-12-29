@@ -42,7 +42,6 @@ import me.zombie_striker.qav.tracks.editor.TrackEditorController;
 import me.zombie_striker.qav.tracks.editor.TrackEditorListener;
 import me.zombie_striker.qav.tracks.runtime.TrackRuntimeController;
 import me.zombie_striker.qav.ui.ChatPrompt;
-import me.zombie_striker.qav.ui.Glyphs;
 import me.zombie_striker.qav.upgrades.Upgrade;
 import me.zombie_striker.qav.util.SchedulerUtil;
 import me.zombie_striker.qav.util.ForksUtil;
@@ -320,7 +319,6 @@ public class Main extends JavaPlugin {
 			return;
 		}
 		Bukkit.getPluginManager().registerEvents(vehicleStorage, this);
-		Bukkit.getPluginManager().registerEvents(new Glyphs(), this);
 		Bukkit.getPluginManager().registerEvents(new ChatPrompt(), this);
 
 		int loaded = 0;
