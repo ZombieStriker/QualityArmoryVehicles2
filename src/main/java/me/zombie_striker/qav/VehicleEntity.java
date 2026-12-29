@@ -5,11 +5,15 @@ import me.zombie_striker.qav.api.QualityArmoryVehicles;
 import me.zombie_striker.qav.api.events.PlayerExitQAVehicleEvent;
 import me.zombie_striker.qav.attachments.Attachment;
 import me.zombie_striker.qav.attachments.AttachmentState;
+import me.zombie_striker.qav.finput.FInput;
+import me.zombie_striker.qav.finput.FInputManager;
 import me.zombie_striker.qav.hitbox.HitboxEntities;
 import me.zombie_striker.qav.hitbox.HitboxVisualizer;
 import me.zombie_striker.qav.hitch.HitchManager;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
+import me.zombie_striker.qav.input.Controls;
+import me.zombie_striker.qav.input.VehicleAction;
 import me.zombie_striker.qav.input.VehicleInput;
 import me.zombie_striker.qav.physics.DrivingState;
 import me.zombie_striker.qav.render.ModelDisplays;
@@ -81,6 +85,8 @@ public class VehicleEntity implements ConfigurationSerializable {
 	private volatile boolean loading = false;
 	private VehicleProperties properties = new VehicleProperties();
 	private final DrivingState driving = new DrivingState();
+	/** When the held keys were received the last time */
+	private final Map<VehicleInput, Long> heldKeys = new EnumMap<>(VehicleInput.class);
 
 	public VehicleEntity(AbstractVehicle vehicleType, Location location, UUID owner) {
 		this.vehicleType = vehicleType;
@@ -589,34 +595,72 @@ public class VehicleEntity implements ConfigurationSerializable {
 		if (seat == null) return;
 
 		if (seat == Attachment.DRIVER_SEAT) {
-			if (inputs.contains(VehicleInput.RIGHT))
-				vehicleType.handleTurnLeft(this, player);
-			if (inputs.contains(VehicleInput.LEFT))
-				vehicleType.handleTurnRight(this, player);
-			if (inputs.contains(VehicleInput.BACKWARD))
-				vehicleType.handleSpeedDecrease(this, player);
-			if (inputs.contains(VehicleInput.FORWARD))
-				vehicleType.handleSpeedIncrease(this, player);
-			if (inputs.contains(VehicleInput.SPACE))
-				vehicleType.handleSpace(this, player);
-			if (inputs.contains(VehicleInput.SHIFT)) {
-				PlayerExitQAVehicleEvent event = new PlayerExitQAVehicleEvent(this, player);
-				Bukkit.getPluginManager().callEvent(event);
-
-				if (Main.antiCheatHook) {
-					Location location = player.getVehicle().getLocation();
-					SchedulerUtil.teleport(player, location);
-				}
-
-				if (Main.removeVehicleOnDismount) {
-					VehicleUtils.callback(this, player, "Dismount");
-				}
+			EnumSet<VehicleAction> actions = EnumSet.noneOf(VehicleAction.class);
+			for (VehicleInput input : inputs) {
+				String control = Controls.get(vehicleType, input);
+				VehicleAction action = VehicleAction.getByName(control);
+				// The held keys are received every tick
+				Long held = heldKeys.put(input, ticksLived);
+				if (action != null && !action.isSingle()) actions.add(action);
+				else if (held == null || ticksLived - held > 3 || held > ticksLived) use(player, control, input);
 			}
+			for (VehicleAction action : actions) perform(action, player);
+			if (isInvalid()) return;
 		}
 
 		for (VehicleInput input : inputs) {
 			handleAttachmentInput(player, seat, input);
 		}
+	}
+
+	/**
+	 * Uses the action of a key pressed by the driver.
+	 *
+	 * @param control the name of a {@link VehicleAction} or of a {@link me.zombie_striker.qav.finput.FInput}
+	 * @return false if the key does nothing
+	 */
+	public boolean use(@NotNull Player player, @NotNull String control, @NotNull VehicleInput key) {
+		VehicleAction action = VehicleAction.getByName(control);
+		if (action == VehicleAction.NONE) return false;
+		if (action == VehicleAction.EXIT) {
+			exit(player, key);
+			return true;
+		}
+		if (action != null) {
+			perform(action, player);
+			return true;
+		}
+
+		FInput input = FInputManager.getHandler(control);
+		if (input == null) return false;
+		Main.DEBUG("Calling " + input + " Input for " + vehicleType.getName());
+		input.onInput(this);
+		return true;
+	}
+
+	private void perform(VehicleAction action, Player player) {
+		switch (action) {
+			// The names of these methods are swapped
+			case STEER_RIGHT: vehicleType.handleTurnLeft(this, player); break;
+			case STEER_LEFT: vehicleType.handleTurnRight(this, player); break;
+			case BRAKE: vehicleType.handleSpeedDecrease(this, player); break;
+			case ACCELERATE: vehicleType.handleSpeedIncrease(this, player); break;
+			case SPECIAL: vehicleType.handleSpace(this, player); break;
+			case UP: vehicleType.handleVertical(this, true); break;
+			case DOWN: vehicleType.handleVertical(this, false); break;
+			default: break;
+		}
+	}
+
+	private void exit(Player player, VehicleInput key) {
+		PlayerExitQAVehicleEvent event = new PlayerExitQAVehicleEvent(this, player);
+		Bukkit.getPluginManager().callEvent(event);
+
+		if (Main.antiCheatHook && player.getVehicle() != null)
+			SchedulerUtil.teleport(player, player.getVehicle().getLocation());
+		// The game already leaves the vehicles with shift
+		if (key != VehicleInput.SHIFT) Controls.leave(player);
+		if (Main.removeVehicleOnDismount) VehicleUtils.callback(this, player, "Dismount");
 	}
 
 	/**
@@ -661,7 +705,6 @@ public class VehicleEntity implements ConfigurationSerializable {
 	public @NotNull AttachmentState getAttachmentState(int index) {
 		return attachmentStates.computeIfAbsent(index, i -> new AttachmentState());
 	}
-
 
 	/**
 	 * @return what makes this vehicle different from the others of the same type

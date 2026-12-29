@@ -26,6 +26,7 @@ public class ModernInputListener extends BaseInputHandler implements Listener, R
     public void onInputReceived(Player player, PacketContainer packet) {
         InternalStructure input = packet.getStructures().read(0);
         lastInput.put(player, input);
+        Controls.updateShift(player, input.getBooleans().read(5));
     }
 
     public void register() {
@@ -87,6 +88,7 @@ public class ModernInputListener extends BaseInputHandler implements Listener, R
         boolean space = input.getBooleans().read(4);
         boolean shift = input.getBooleans().read(5);
 
+        if (shift) Controls.updateShift(player, true);
         if (!left && !right && !forward && !backward && !space && !shift) {
             lastInput.remove(player);
             return;

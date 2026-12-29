@@ -20,6 +20,7 @@ public class LegacyInputListener extends BaseInputHandler {
         backward = packet.getFloat().read(1) < 0;
         space = packet.getBooleans().read(0);
         shift = packet.getBooleans().read(1);
+        Controls.updateShift(player, shift);
 
         // Packets are received asynchronously: handle the input on the thread owning the player
         Main.foliaLib.getScheduler().runAtEntity(player, task -> {

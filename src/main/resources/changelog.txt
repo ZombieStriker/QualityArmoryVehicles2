@@ -40,6 +40,8 @@
       [Left Click] launches a guided torpedo with the TNT in the trunk (see the "submarine" section of its file). Old versions make the players leave a vehicle under the water
     - Added the Hovercraft, it glides and drifts over the ground and the water (see the "hovercraft" section of its file)
     - Added the "rotor" attachment type and the "TORPEDO" input
+    - Added configurable controls: the "InputManager.keys" section of the vehicle files accepts all of the keys (FORWARD, BACKWARD, LEFT, RIGHT, SPACE, SHIFT, LMB, RMB, F)
+      with an input or one of ACCELERATE, BRAKE, STEER_LEFT, STEER_RIGHT, SPECIAL, UP, DOWN, EXIT, NONE
 
 
 2.6

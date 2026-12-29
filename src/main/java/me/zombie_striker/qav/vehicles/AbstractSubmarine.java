@@ -72,6 +72,11 @@ public class AbstractSubmarine extends AbstractVehicle {
 		ve.getDriving().press(player.getLocation().getPitch() > 10 ? Key.DOWN : Key.UP);
 	}
 
+	@Override
+	public void handleVertical(VehicleEntity ve, boolean up) {
+		ve.getDriving().press(up ? Key.UP : Key.DOWN);
+	}
+
 	/**
 	 * @return true if the cabin is under the water
 	 */
