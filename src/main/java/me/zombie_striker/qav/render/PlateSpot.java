@@ -1,61 +1,70 @@
 package me.zombie_striker.qav.render;
 
-import me.zombie_striker.qav.api.QualityArmoryVehicles;
-import me.zombie_striker.qav.vehicles.AbstractVehicle;
-import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Where the license plate is on the models of the resource pack (plates.yml), in blocks from the armor stand.
+ * Where a license plate is on the model of a vehicle. It uses the same axes of the hitbox: +X points to the front of the
+ * vehicle, +Y up and +Z to the right.
  */
-final class PlateSpot {
-	private static Map<String, List<PlateSpot>> spots;
+public final class PlateSpot {
+	private final Vector position;
+	private final double width;
+	private final double height;
+	private final double rotation;
 
-	final Vector3f position;
-	final double width;
-	final double height;
-	final double yaw;
-
-	private PlateSpot(Vector3f position, double width, double height, double yaw) {
-		this.position = position;
+	/**
+	 * @param position the center of the plate
+	 * @param rotation in degrees: 0 for the front of the vehicle, 180 for the back
+	 */
+	public PlateSpot(@NotNull Vector position, double width, double height, double rotation) {
+		this.position = position.clone();
 		this.width = width;
 		this.height = height;
-		this.yaw = yaw;
+		this.rotation = rotation;
 	}
 
-	static @NotNull List<PlateSpot> get(@NotNull AbstractVehicle type) {
-		if (spots == null) spots = load();
-		return spots.getOrDefault(String.valueOf(type.getItemData()), Collections.emptyList());
+	/**
+	 * @return the plate, or null if the size is missing or invalid
+	 */
+	public static @Nullable PlateSpot fromConfig(@NotNull Map<?, ?> map) {
+		double width = number(map.get("width")), height = number(map.get("height"));
+		if (!(width > 0) || !(height > 0)) return null;
+		return new PlateSpot(new Vector(number(map.get("x")), number(map.get("y")), number(map.get("z"))), width, height, number(map.get("rotation")));
 	}
 
-	private static Map<String, List<PlateSpot>> load() {
-		Map<String, List<PlateSpot>> map = new HashMap<>();
-		InputStream resource = QualityArmoryVehicles.getPlugin().getResource("plates.yml");
-		if (resource == null) return map;
-		try (InputStreamReader reader = new InputStreamReader(resource, StandardCharsets.UTF_8)) {
-			YamlConfiguration config = YamlConfiguration.loadConfiguration(reader);
-			for (String id : config.getKeys(false)) {
-				List<PlateSpot> list = new ArrayList<>();
-				for (String line : config.getStringList(id)) {
-					String[] v = line.split(" ");
-					list.add(new PlateSpot(new Vector3f(Float.parseFloat(v[0]), Float.parseFloat(v[1]), Float.parseFloat(v[2])),
-							Double.parseDouble(v[3]), Double.parseDouble(v[4]), Double.parseDouble(v[5])));
-				}
-				map.put(id, list);
-			}
-		} catch (IOException | RuntimeException ignored) {
-		}
-		return map;
+	public @NotNull Map<String, Object> toConfig() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("x", position.getX());
+		values.put("y", position.getY());
+		values.put("z", position.getZ());
+		values.put("width", width);
+		values.put("height", height);
+		values.put("rotation", rotation);
+		return values;
+	}
+
+	private static double number(Object value) {
+		return value instanceof Number ? ((Number) value).doubleValue() : 0;
+	}
+
+	public @NotNull Vector getPosition() {
+		return position.clone();
+	}
+
+	public double getWidth() {
+		return width;
+	}
+
+	public double getHeight() {
+		return height;
+	}
+
+	public double getRotation() {
+		return rotation;
 	}
 }

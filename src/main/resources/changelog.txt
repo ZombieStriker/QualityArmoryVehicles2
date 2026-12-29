@@ -14,7 +14,8 @@
     - Added "/qav getresourcepack", which gives the link of the resource pack
     - The vehicles are drawn with display entities on 1.19.4+: they turn, lean and climb smoothly ("interface.smoothModels")
     - The third person camera stays outside of the big vehicles (1.21.6+), and the vehicles climb blocks without jumping (1.21+)
-    - The license plates are shown on the vehicles, with their own letters in the 1.21.4+ resource pack
+    - The license plates are shown on the vehicles, with their own letters in the 1.21.4+ resource pack ("plates" in the vehicle files)
+    - Fixed the vehicle files edited by hand going back to the default values when an update adds new options
     - Fixed the vehicles losing their direction after a restart, and driving through blocks placed or removed in the last 5 minutes
     - API: use VehicleEntity#getDriver() and setDriver(Entity) instead of the passenger of the driver seat
     - Added the paint shop: any color, a second color with 7 liveries, and license plates. Paint requires 1.21.4+ (see "paint" in the config)

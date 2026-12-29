@@ -15,6 +15,7 @@ import me.zombie_striker.qav.finput.FInputManager;
 import me.zombie_striker.qav.hitbox.HitboxBox;
 import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.qamini.QAMini;
+import me.zombie_striker.qav.render.PlateSpot;
 import me.zombie_striker.qav.vehicles.*;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -32,6 +33,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 public class VehicleLoader {
@@ -77,6 +79,16 @@ public class VehicleLoader {
 			boxes.add(box);
 		}
 		return boxes.isEmpty() ? null : boxes;
+	}
+
+	private static List<PlateSpot> loadPlates(FileConfiguration c, String name) {
+		List<PlateSpot> plates = new ArrayList<>();
+		for (Map<?, ?> entry : c.getMapList("plates")) {
+			PlateSpot plate = PlateSpot.fromConfig(entry);
+			if (plate != null) plates.add(plate);
+			else QualityArmoryVehicles.getPlugin().getLogger().warning("Invalid plate in vehicle \"" + name + "\": width and height must be greater than 0");
+		}
+		return plates;
 	}
 
 	public static boolean loadVehicleFile(File f) {
@@ -234,6 +246,7 @@ public class VehicleLoader {
 		if (c.contains("back_vector_offset"))
 			vehicle.setBackOffset(c.getDouble("back_vector_offset"));
 		vehicle.setHitbox(loadHitbox(c, name));
+		vehicle.setPlates(loadPlates(c, name));
 		if (c.contains("rotationMultiplier"))
 			vehicle.setRotationMultiplier(c.getDouble("rotationMultiplier"));
 		if (c.contains("model.Animations")) {

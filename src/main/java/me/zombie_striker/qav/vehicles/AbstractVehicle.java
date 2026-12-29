@@ -13,6 +13,7 @@ import me.zombie_striker.qav.hooks.model.Animation;
 import me.zombie_striker.qav.hooks.model.ModelEngineHook;
 import me.zombie_striker.qav.nms.NMSUtil;
 import me.zombie_striker.qav.physics.DrivingState;
+import me.zombie_striker.qav.render.PlateSpot;
 import me.zombie_striker.qav.util.*;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -78,6 +79,7 @@ public abstract class AbstractVehicle {
 	private double frontOffset = 0;
 	private double backOffset = 0;
 	private List<HitboxBox> configuredHitbox = null;
+	private List<PlateSpot> plates = Collections.emptyList();
 	private transient VehicleHitbox hitbox = null;
 
 	public AbstractVehicle(String name, int id) {
@@ -868,6 +870,17 @@ public abstract class AbstractVehicle {
 
 	public void setRotationMultiplier(double rotationMultiplier) {
 		this.rotationMultiplier = rotationMultiplier;
+	}
+
+	/**
+	 * @return where the license plates are on the model
+	 */
+	public @NotNull List<PlateSpot> getPlates() {
+		return Collections.unmodifiableList(plates);
+	}
+
+	public void setPlates(@NotNull List<PlateSpot> plates) {
+		this.plates = new ArrayList<>(plates);
 	}
 
 	public List<Attachment> getAttachments() {

@@ -5,6 +5,7 @@ import me.zombie_striker.qav.Main;
 import me.zombie_striker.qav.ModelSize;
 import me.zombie_striker.qav.VehicleTypes;
 import me.zombie_striker.qav.finput.FInputManager;
+import me.zombie_striker.qav.render.PlateSpot;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -14,8 +15,10 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @SuppressWarnings("unused")
@@ -26,6 +29,7 @@ public class VehicleYML {
 
 	//private static final String LET_USERS_EDIT = "AllowUserModifications";
 
+	private int id;
 	private boolean needsUpdate = false;
 
 	public static boolean exists(String name) {
@@ -47,9 +51,7 @@ public class VehicleYML {
 		return set(false, name,v);
 	}
 	public VehicleYML set(boolean force, String name, Object v) {
-		long lastmodifiedFile = f.lastModified();
-		long lastmodifiedInternal = contains("lastModifiedByQA") ? (long) get("lastModifiedByQA") :  (  contains("AllowUserModifications") && c.getBoolean("AllowUserModifications") ? 0 : System.currentTimeMillis());
-		if(!force && lastmodifiedFile-lastmodifiedInternal > 5000) {
+		if (!force && isModifiedByUser()) {
 			return this;
 		}
 		if (!contains(name) || !get(name).equals(v)) {
@@ -57,6 +59,12 @@ public class VehicleYML {
 			needsUpdate = true;
 		}
 		return this;
+	}
+
+	private boolean isModifiedByUser() {
+		long lastmodifiedFile = f.lastModified();
+		long lastmodifiedInternal = contains("lastModifiedByQA") ? (long) get("lastModifiedByQA") :  (  contains("AllowUserModifications") && c.getBoolean("AllowUserModifications") ? 0 : System.currentTimeMillis());
+		return lastmodifiedFile-lastmodifiedInternal > 5000;
 	}
 
 	public void verify(String name, Object v) {
@@ -219,7 +227,8 @@ public class VehicleYML {
 		verifyNeededTags();
 		if (needsUpdate) {
 			try {
-				putTimeStamp();
+				// Without a new time stamp, the changes of the user are still recognized the next time
+				if (!isModifiedByUser()) putTimeStamp();
 				c.save(f);
 			} catch (IOException e) {
 				e.printStackTrace();
@@ -287,6 +296,17 @@ public class VehicleYML {
 	}
 
 	/**
+	 * Sets where the license plates are. They are also added to the files modified by the user, unless they use another model.
+	 */
+	public VehicleYML setPlates(PlateSpot... spots) {
+		List<Map<String, Object>> plates = new ArrayList<>();
+		for (PlateSpot spot : spots) plates.add(spot.toConfig());
+		if (contains("plates")) set("plates", plates);
+		else if (c.getInt("id") == id) verify("plates", plates);
+		return this;
+	}
+
+	/**
 	 * Removes an option if the file was not modified by the user
 	 */
 	public VehicleYML remove(String path) {
@@ -348,6 +368,7 @@ public class VehicleYML {
 	}
 
 	public void setID(int id) {
+		this.id = id;
 		set("id", id);
 	}
 

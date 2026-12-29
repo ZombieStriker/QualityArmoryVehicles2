@@ -168,7 +168,7 @@ final class DisplayModel {
 
 	private void updatePlates(@NotNull VehicleEntity ve, Vector3f base, Quaternionf rotation, Quaternionf tilt) {
 		String text = Main.enablePlates ? ve.getProperties().getPlate() : null;
-		List<PlateSpot> spots = text == null || text.isEmpty() ? Collections.emptyList() : PlateSpot.get(ve.getType());
+		List<PlateSpot> spots = text == null || text.isEmpty() ? Collections.emptyList() : ve.getType().getPlates();
 		boolean models = Main.packInterface && !Main.useDamage && XReflection.supports(1, 21, 4);
 		if (models != plateModels) {
 			// The config was reloaded: the same keys are used by another type of display
@@ -177,11 +177,9 @@ final class DisplayModel {
 		}
 		int key = PLATES;
 		for (PlateSpot spot : spots) {
-			// The sides of a thick plate
-			if (spot.width < spot.height) continue;
 			Quaternionf facing = new Quaternionf(tilt).mul(rotation);
-			Vector3f position = facing.transform(new Vector3f(spot.position)).add(base);
-			facing.rotateY((float) Math.toRadians(spot.yaw));
+			Vector3f position = facing.transform(modelAxes(spot.getPosition())).add(base);
+			facing.rotateY((float) Math.toRadians(spot.getRotation()));
 			if (!models) {
 				showFlatPlate(key++, spot, text, position, facing);
 				continue;
@@ -194,7 +192,7 @@ final class DisplayModel {
 			}
 			key++;
 			// A bit larger than the plate of the model, that must stay behind it
-			float width = (float) spot.width * 1.06f, height = (float) spot.height * 1.1f;
+			float width = (float) spot.getWidth() * 1.06f, height = (float) spot.getHeight() * 1.1f;
 			plate.apply(new Vector3f(position), new Quaternionf(facing), new Vector3f(width, height, PLATE_DEPTH));
 
 			String content = PlateText.write(text);
@@ -204,6 +202,13 @@ final class DisplayModel {
 			letters.apply(position.add(facing.transform(offset)), facing, new Vector3f(scale * 40));
 		}
 		removeFrom(key);
+	}
+
+	/**
+	 * The front of the models is +Z and their right is -X.
+	 */
+	private static Vector3f modelAxes(Vector position) {
+		return new Vector3f((float) -position.getZ(), (float) position.getY(), (float) position.getX());
 	}
 
 	private void removeFrom(int first) {
@@ -220,11 +225,11 @@ final class DisplayModel {
 	private void showFlatPlate(int key, PlateSpot spot, String text, Vector3f position, Quaternionf facing) {
 		// The background covers the whole plate: a character is 6 pixels wide, a space 4, and a line is 10 high.
 		// A pixel is 1/40 of a block
-		double needed = spot.width / spot.height * 10;
+		double needed = spot.getWidth() / spot.getHeight() * 10;
 		StringBuilder line = new StringBuilder("\u00a70").append(text);
 		int pixels = text.length() * 6 + 1;
 		for (; pixels < needed; pixels += 8) line.insert(2, '\u00a0').append('\u00a0');
-		float size = (float) Math.min(spot.height * 4.2, spot.width * 42 / pixels);
+		float size = (float) Math.min(spot.getHeight() * 4.2, spot.getWidth() * 42 / pixels);
 		Part part = text(key, line.toString(), 255);
 		position.add(facing.transform(new Vector3f(0, -size * 0.125f, 0.012f)));
 		part.apply(position, facing, new Vector3f(size));
