@@ -68,6 +68,8 @@ permissions:
       qualityarmoryvehicles.garage: true
       qualityarmoryvehicles.use: true
       qualityarmoryvehicles.usevehiclegui: true
+      qualityarmoryvehicles.paint: true
+      qualityarmoryvehicles.plate: true
       qualityarmoryvehicles.pickupvehicle: true
 authors:
   - Zombie_Striker

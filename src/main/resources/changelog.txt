@@ -9,6 +9,7 @@
     - The garage lists the spawned vehicles too, and you can own more vehicles of the same type
     - Added upgrades for the engine, armor, fuel tank, tires and trunk of every vehicle (see "upgrades" in the config). They are only for the mechanics:
       give them "qualityarmoryvehicles.tuning". Sneak and right click tunes any vehicle, also the ones of the other players
+    - Added the paint shop: any color, a second color with 7 liveries, and license plates. Paint requires 1.21.4+ (see "paint" in the config)
     - Redesigned the menus: with the 1.21.4+ resource pack they have their own background and icons ("interface.useResourcePack")
     - The shop shows the statistics of the vehicles, and the engine is refilled as soon as a fuel item fits ("fuelCapacity" in the vehicle files)
     - "enable_FuelCarsWhenSpawnedFromGarage" is now disabled by default, because the vehicles keep their fuel
