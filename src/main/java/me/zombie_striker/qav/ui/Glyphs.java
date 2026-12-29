@@ -6,31 +6,21 @@ import me.zombie_striker.qav.Main;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * The characters of the resource pack used to draw the menus and the driving HUD. They are only available in the
  * 1.21.4+ resource pack: every interface must have a text version for the other players.
  */
-public final class Glyphs implements Listener {
+public final class Glyphs {
 	private static final int PROTOCOL_1_21_4 = 769;
 	private static final int SPACE = 0xE800;
-	/** Players that did not load the resource pack */
-	private static final Set<UUID> WITHOUT_PACK = ConcurrentHashMap.newKeySet();
 
 	/**
 	 * @return true if the player can see the characters and the icons of the resource pack
 	 */
 	public static boolean isSupported(@NotNull Player player) {
-		if (!Main.packInterface || Main.useDamage || WITHOUT_PACK.contains(player.getUniqueId())) return false;
+		if (!Main.packInterface || Main.useDamage) return false;
 		if (!XReflection.supports(1, 21, 4)) return false;
 		if (!Bukkit.getPluginManager().isPluginEnabled("ViaVersion")) return true;
 
@@ -60,29 +50,6 @@ public final class Glyphs implements Listener {
 	public static @NotNull String title(@NotNull Background background, @NotNull String title) {
 		// The title starts 8 pixels after the border of the menu, the background is 176 pixels large
 		return ChatColor.WHITE + space(-8) + background.character + space(-169) + title;
-	}
-
-	@EventHandler
-	public void onStatus(PlayerResourcePackStatusEvent e) {
-		switch (e.getStatus().name()) {
-			case "DECLINED":
-			case "FAILED_DOWNLOAD":
-			case "FAILED_RELOAD":
-			case "INVALID_URL":
-			case "DISCARDED":
-				WITHOUT_PACK.add(e.getPlayer().getUniqueId());
-				break;
-			case "SUCCESSFULLY_LOADED":
-				WITHOUT_PACK.remove(e.getPlayer().getUniqueId());
-				break;
-			default:
-				break;
-		}
-	}
-
-	@EventHandler
-	public void onQuit(PlayerQuitEvent e) {
-		WITHOUT_PACK.remove(e.getPlayer().getUniqueId());
 	}
 
 	public enum Background {

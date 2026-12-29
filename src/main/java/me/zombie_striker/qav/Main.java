@@ -311,7 +311,6 @@ public class Main extends JavaPlugin {
 			return;
 		}
 		Bukkit.getPluginManager().registerEvents(vehicleStorage, this);
-		Bukkit.getPluginManager().registerEvents(new Glyphs(), this);
 		Bukkit.getPluginManager().registerEvents(new ChatPrompt(), this);
 
 		int loaded = 0;

@@ -11,15 +11,14 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Asks a player to write something in the chat.
  */
-@SuppressWarnings("deprecation")
 public final class ChatPrompt implements Listener {
 	private static final Map<UUID, Consumer<String>> WAITING = new ConcurrentHashMap<>();
 
